@@ -1,0 +1,95 @@
+from django.db import models
+
+class Region(models.Model):
+    name = models.CharField(
+        max_length=100,
+        unique=True
+    )
+
+    def __str__(self):
+        return self.name
+
+class ATM(models.Model):
+    STATUS_CHOICES = [
+        ("working", "Работает"),
+        ("broken", "Неисправен"),
+        ("repair", "В ремонте"),
+        ("disabled", "Выведен"),
+    ]
+
+    bank = models.CharField(max_length=100)
+    region = models.ForeignKey(
+        Region,
+        on_delete=models.PROTECT
+    )
+    city = models.CharField(max_length=100)
+    address = models.TextField()
+
+    model = models.CharField(max_length=100)
+    serial_number = models.CharField(max_length=100, unique=True)
+    inventory_number = models.CharField(max_length=100)
+
+    install_date = models.DateField()
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="working"
+    )
+
+    comment = models.TextField(blank=True)
+
+    def __str__(self):
+        return f"{self.bank} | {self.serial_number}"
+
+class Ticket(models.Model):
+    STATUS_CHOICES = [
+         ("new", "Новая"),
+         ("in_progress", "В работе"),
+         ("waiting", "Ожидание"),
+         ("done", "Завершена"),
+    ]
+
+
+    atm = models.ForeignKey(
+        ATM,
+        on_delete=models.CASCADE
+    )
+
+    description = models.TextField()
+
+    assigned_to = models.CharField(
+        max_length=100,
+        blank=True
+
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="new"
+    )
+
+    def __str__(self):
+        return f"Заявка #{self.id}"
+
+class Repair(models.Model):
+    atm = models.ForeignKey(
+        ATM,
+        on_delete=models.CASCADE
+    )
+
+    repair_date = models.DateField()
+
+    work_description = models.TextField()
+
+    comment = models.TextField(
+        blank=True
+    )
+
+    def __str__(self):
+        return f"Repair #{self.id} - {self.atm.serial_number}"
