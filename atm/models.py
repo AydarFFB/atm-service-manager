@@ -1,4 +1,5 @@
 from django.db import models
+from django.contrib.auth.models import User
 
 class Region(models.Model):
     name = models.CharField(
@@ -8,6 +9,31 @@ class Region(models.Model):
 
     def __str__(self):
         return self.name
+ROLE_CHOICES = [
+    ("SUPER_ADMIN", "Главный администратор"),
+    ("REGION_ADMIN", "Начальник региона"),
+    ("SERVICE_ENGINEER", "Сервисный инженер"),
+    ("BANK_EMPLOYEE", "Сотрудник банка"),
+]
+
+class UserProfile(models.Model):
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE
+    )
+
+    region = models.ForeignKey(
+        Region,
+        on_delete=models.PROTECT
+    )
+
+    role = models.CharField(
+        max_length=30,
+        choices=ROLE_CHOICES
+    )
+
+    def __str__(self):
+        return f"{self.user.username} ({self.get_role_display()})"
 
 class ATM(models.Model):
     STATUS_CHOICES = [

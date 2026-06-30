@@ -1,10 +1,26 @@
 from django.contrib import admin
-from .models import ATM, Ticket, Repair, Region
+from .models import Region, UserProfile, ATM, Ticket, Repair
 
 @admin.register(Region)
 class RegionAdmin(admin.ModelAdmin):
     search_fields = ("name",)
 
+@admin.register(UserProfile)
+class UserProfileAdmin(admin.ModelAdmin):
+    list_display = (
+        "user",
+        "role",
+        "region",
+    )
+
+    list_filter = (
+        "role",
+        "region",
+    )
+
+    search_fields = (
+        "user__username",
+    )
 
 @admin.register(ATM)
 class ATMAdmin(admin.ModelAdmin):
