@@ -57,13 +57,13 @@ class TicketAdmin(admin.ModelAdmin):
 
     list_filter = (
         "status",
+        "assigned_to",
     )
 
     search_fields = (
-        "id",
         "description",
-        "assigned_to",
         "atm__serial_number",
+        "assigned_to__username",
     )
 
 
