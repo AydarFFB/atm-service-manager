@@ -7,8 +7,17 @@ class Region(models.Model):
         unique=True
     )
 
+    manager = models.OneToOneField(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="managed_region"
+    )
+
     def __str__(self):
         return self.name
+
 ROLE_CHOICES = [
     ("SUPER_ADMIN", "Главный администратор"),
     ("REGION_ADMIN", "Начальник региона"),

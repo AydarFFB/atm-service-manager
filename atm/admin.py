@@ -3,7 +3,14 @@ from .models import Region, UserProfile, ATM, Ticket, Repair
 
 @admin.register(Region)
 class RegionAdmin(admin.ModelAdmin):
-    search_fields = ("name",)
+    list_display = (
+        "name",
+        "manager",
+    )
+
+    search_fields = (
+        "name",
+    )
 
 @admin.register(UserProfile)
 class UserProfileAdmin(admin.ModelAdmin):
