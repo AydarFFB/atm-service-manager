@@ -18,11 +18,17 @@ class Region(models.Model):
     def __str__(self):
         return self.name
 
+
+SUPER_ADMIN = "SUPER_ADMIN"
+REGION_ADMIN = "REGION_ADMIN"
+SERVICE_ENGINEER = "SERVICE_ENGINEER"
+BANK_EMPLOYEE = "BANK_EMPLOYEE"
+
 ROLE_CHOICES = [
-    ("SUPER_ADMIN", "Главный администратор"),
-    ("REGION_ADMIN", "Начальник региона"),
-    ("SERVICE_ENGINEER", "Сервисный инженер"),
-    ("BANK_EMPLOYEE", "Сотрудник банка"),
+    (SUPER_ADMIN, "Главный администратор"),
+    (REGION_ADMIN, "Начальник региона"),
+    (SERVICE_ENGINEER, "Сервисный инженер"),
+    (BANK_EMPLOYEE, "Сотрудник банка"),
 ]
 
 class UserProfile(models.Model):
@@ -43,6 +49,23 @@ class UserProfile(models.Model):
 
     def __str__(self):
         return f"{self.user.username} ({self.get_role_display()})"
+
+
+    @property
+    def is_super_admin(self):
+        return self.role == SUPER_ADMIN
+
+    @property
+    def is_region_admin(self):
+        return self.role == REGION_ADMIN
+
+    @property
+    def is_service_engineer(self):
+        return self.role == SERVICE_ENGINEER
+
+    @property
+    def is_bank_employee(self):
+        return self.role == BANK_EMPLOYEE
 
 class ATM(models.Model):
     STATUS_CHOICES = [
