@@ -12,6 +12,7 @@ class RegionAdmin(admin.ModelAdmin):
         "name",
     )
 
+
 @admin.register(UserProfile)
 class UserProfileAdmin(admin.ModelAdmin):
     list_display = (
@@ -28,6 +29,25 @@ class UserProfileAdmin(admin.ModelAdmin):
     search_fields = (
         "user__username",
     )
+
+    def get_queryset(self, request):
+        qs = super().get_queryset(request)
+
+        if request.user.is_superuser:
+            return qs
+
+        try:
+            profile = request.user.userprofile
+        except UserProfile.DoesNotExist:
+            return qs.none()
+
+        if profile.role == "SUPER_ADMIN":
+            return qs
+
+        if profile.role == "REGION_ADMIN":
+            return qs.filter(region=profile.region)
+
+        return qs.none()
 
 @admin.register(ATM)
 class ATMAdmin(admin.ModelAdmin):
