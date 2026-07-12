@@ -49,6 +49,50 @@ class UserProfileAdmin(admin.ModelAdmin):
 
         return qs.none()
 
+    def has_view_permission(self, request, obj=None):
+        if request.user.is_superuser:
+            return True
+
+        try:
+            profile = request.user.userprofile
+        except UserProfile.DoesNotExist:
+            return False
+
+        if profile.is_super_admin:
+            return True
+
+        if profile.is_region_admin:
+            if obj is None:
+                return True
+            return obj.region == profile.region
+
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return self.has_view_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        if request.user.is_superuser:
+            return True
+
+        try:
+            profile = request.user.userprofile
+        except UserProfile.DoesNotExist:
+            return False
+
+        return profile.is_super_admin
+
+    def has_add_permission(self, request):
+        if request.user.is_superuser:
+            return True
+
+        try:
+            profile = request.user.userprofile
+        except UserProfile.DoesNotExist:
+            return False
+
+        return profile.is_super_admin or profile.is_region_admin
+
 @admin.register(ATM)
 class ATMAdmin(admin.ModelAdmin):
     list_display = (
