@@ -1,5 +1,15 @@
 from django.contrib import admin
-from .models import Region, UserProfile, ATM, Ticket, Repair
+from .models import (
+    Region,
+    UserProfile,
+    ATM,
+    Ticket,
+    Repair,
+    SUPER_ADMIN,
+    REGION_ADMIN,
+    SERVICE_ENGINEER,
+    BANK_EMPLOYEE,
+)
 
 @admin.register(Region)
 class RegionAdmin(admin.ModelAdmin):
@@ -92,6 +102,30 @@ class UserProfileAdmin(admin.ModelAdmin):
             return False
 
         return profile.is_super_admin or profile.is_region_admin
+
+    def get_form(self, request, obj=None, **kwargs):
+        form = super().get_form(request, obj, **kwargs)
+
+        if request.user.is_superuser:
+            return form
+
+        try:
+            profile = request.user.userprofile
+        except UserProfile.DoesNotExist:
+            return form
+
+        if profile.is_region_admin:
+
+            form.base_fields["region"].queryset = Region.objects.filter(
+                id=profile.region.id
+            )
+
+            form.base_fields["role"].choices = [
+                (SERVICE_ENGINEER, "Сервисный инженер"),
+                (BANK_EMPLOYEE, "Сотрудник банка"),
+            ]
+
+        return form
 
 @admin.register(ATM)
 class ATMAdmin(admin.ModelAdmin):
