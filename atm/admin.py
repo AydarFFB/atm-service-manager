@@ -1,3 +1,4 @@
+from django.utils import timezone
 from django.contrib import admin
 from .models import (
     Region,
@@ -182,6 +183,11 @@ class ATMAdmin(admin.ModelAdmin):
 
 @admin.register(Ticket)
 class TicketAdmin(admin.ModelAdmin):
+
+    actions = [
+        "take_in_work",
+    ]
+
     list_display = (
         "id",
         "atm",
@@ -206,6 +212,16 @@ class TicketAdmin(admin.ModelAdmin):
 
     ordering = (
         "-created_at",
+    )
+
+@admin.action(description="Взять в работу")
+def take_in_work(self, request, queryset):
+
+    queryset.filter(
+        assigned_to__isnull=True
+    ).update(
+        assigned_to=request.user,
+        status="in_progress"
     )
 
 @admin.register(Repair)

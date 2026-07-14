@@ -116,12 +116,20 @@ class Ticket(models.Model):
 
     description = models.TextField()
 
+    bank_comment = models.TextField(
+        blank=True
+    )
+
     assigned_to = models.ForeignKey(
         User,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
         related_name="assigned_tickets"
+    )
+
+    engineer_comment = models.TextField(
+        blank=True
     )
 
     created_at = models.DateTimeField(
