@@ -79,7 +79,37 @@ class UserProfileAdmin(admin.ModelAdmin):
         return False
 
     def has_change_permission(self, request, obj=None):
-        return self.has_view_permission(request, obj)
+        if request.user.is_superuser:
+            return True
+
+        try:
+            profile = request.user.userprofile
+        except UserProfile.DoesNotExist:
+            return False
+
+        if profile.is_super_admin:
+            return True
+
+        if profile.is_region_admin:
+            if obj is None:
+                return True
+            return obj.region == profile.region
+
+        return False
+
+    def get_readonly_fields(self, request, obj=None):
+        if request.user.is_superuser:
+            return ()
+
+        try:
+            profile = request.user.userprofile
+        except UserProfile.DoesNotExist:
+            return ()
+
+        if profile.is_region_admin:
+            return ("region",)
+
+        return ()
 
     def has_delete_permission(self, request, obj=None):
         if request.user.is_superuser:
@@ -155,14 +185,17 @@ class TicketAdmin(admin.ModelAdmin):
     list_display = (
         "id",
         "atm",
-        "status",
         "assigned_to",
+        "status",
         "created_at",
+        "updated_at",
+        "closed_at",
     )
 
     list_filter = (
         "status",
         "assigned_to",
+        "created_at",
     )
 
     search_fields = (
@@ -171,6 +204,9 @@ class TicketAdmin(admin.ModelAdmin):
         "assigned_to__username",
     )
 
+    ordering = (
+        "-created_at",
+    )
 
 @admin.register(Repair)
 class RepairAdmin(admin.ModelAdmin):
