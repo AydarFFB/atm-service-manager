@@ -1,0 +1,32 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+
+<head>
+    <meta charset="utf-8">
+    <title>ATM Service Manager</title>
+
+    <link href="{% static 'css/tabler.min.css' %}" rel="stylesheet">
+</head>
+
+<body>
+
+<div class="page">
+
+    <div class="page-wrapper">
+
+        <div class="container-xl pt-4">
+
+            {% block content %}
+            {% endblock %}
+
+        </div>
+
+    </div>
+
+</div>
+
+<script src="{% static 'js/tabler.min.js' %}"></script>
+
+</body>
+</html>
