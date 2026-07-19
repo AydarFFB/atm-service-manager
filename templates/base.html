@@ -1,24 +1,36 @@
 {% load static %}
 <!doctype html>
+
 <html lang="ru">
 
 <head>
+
     <meta charset="utf-8">
+
     <title>ATM Service Manager</title>
 
     <link href="{% static 'css/tabler.min.css' %}" rel="stylesheet">
+
 </head>
 
 <body>
 
 <div class="page">
 
+    {% include "includes/sidebar.html" %}
+
     <div class="page-wrapper">
 
-        <div class="container-xl pt-4">
+        {% include "includes/header.html" %}
 
-            {% block content %}
-            {% endblock %}
+        <div class="page-body">
+
+            <div class="container-xl pt-4">
+
+                {% block content %}
+                {% endblock %}
+
+            </div>
 
         </div>
 
@@ -29,4 +41,5 @@
 <script src="{% static 'js/tabler.min.js' %}"></script>
 
 </body>
+
 </html>

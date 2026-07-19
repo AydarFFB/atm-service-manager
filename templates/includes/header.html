@@ -1,0 +1,23 @@
+<header class="navbar navbar-light">
+
+    <div class="container-xl">
+
+        <div class="ms-auto">
+
+            {% if user.is_authenticated %}
+
+                {{ user.username }}
+
+                |
+
+                <a href="{% url 'logout' %}">
+                    Выход
+                </a>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</header>
