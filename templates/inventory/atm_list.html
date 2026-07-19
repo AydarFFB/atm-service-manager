@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h2 class="mb-4">Банкоматы</h2>
+
+<div class="card">
+
+    <div class="table-responsive">
+
+        <table class="table table-hover table-striped card-table">
+
+            <thead>
+
+            <tr>
+                <th>Банк</th>
+                <th>Город</th>
+                <th>Адрес</th>
+                <th>Модель</th>
+                <th>Статус</th>
+            </tr>
+
+            </thead>
+
+            <tbody>
+
+            {% for atm in atms %}
+
+            <tr>
+
+                <td>{{ atm.bank }}</td>
+                <td>{{ atm.city }}</td>
+                <td>{{ atm.address }}</td>
+                <td>{{ atm.model }}</td>
+                <td>{{ atm.status }}</td>
+
+            </tr>
+
+            {% empty %}
+
+            <tr>
+                <td colspan="5" class="text-center">
+                    Пока нет ни одного банкомата.
+                </td>
+            </tr>
+
+            {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+{% endblock %}
