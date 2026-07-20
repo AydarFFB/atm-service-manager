@@ -18,5 +18,5 @@ urlpatterns = [
     ),
 
     path("", include("dashboard.urls")),
-    path("atms/", include("inventory.urls")),
+    path("atms/", include("assets.urls")),
 ]

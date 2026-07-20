@@ -40,6 +40,7 @@ INSTALLED_APPS = [
 
     'atm',
     "inventory",
+    "assets",
 ]
 
 MIDDLEWARE = [
