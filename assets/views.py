@@ -1,6 +1,8 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
+from django.core.paginator import Paginator
 from django.db.models import Q
+from django.shortcuts import get_object_or_404
 
 from atm.models import ATM, Region
 
@@ -28,12 +30,26 @@ def atm_list(request):
 
     atms = atms.order_by("bank", "city")
 
+    paginator = Paginator(atms, 10)
+    page_number = request.GET.get("page")
+    page_obj = paginator.get_page(page_number)
+
     context = {
-    "atms": atms,
-    "query": query,
-    "regions": Region.objects.all(),
-    "selected_region": region,
-    "selected_status": status,
+        "atms": page_obj,
+        "page_obj": page_obj,
+        "query": query,
+        "regions": Region.objects.all(),
+        "selected_region": region,
+        "selected_status": status,
     }
 
     return render(request, "assets/atm_list.html", context)
+
+def atm_detail(request, pk):
+    atm = get_object_or_404(ATM, pk=pk)
+
+    context = {
+        "atm": atm,
+    }
+
+    return render(request, "assets/atm_detail.html", context)

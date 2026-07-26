@@ -1,111 +1,99 @@
 {% extends "base.html" %}
 
+{% block title %}
+Банкоматы
+{% endblock %}
+
 {% block content %}
 
+<div class="page-header mb-4">
+    <h2>Банкоматы</h2>
+</div>
 
-<h2 class="mb-4">Банкоматы</h2>
+<form method="get" class="mb-4">
 
-<div class="card mb-3">
+    <div class="row g-2">
 
-    <div class="card-body">
+        <div class="col-md-5">
+            <input
+                type="text"
+                class="form-control"
+                name="q"
+                value="{{ query }}"
+                placeholder="Поиск...">
+        </div>
 
-                <form method="get">
+        <div class="col-md-3">
+            <select class="form-select" name="region">
 
-            <div class="row g-2">
+                <option value="">Все регионы</option>
 
-                <div class="col-md-5">
+                {% for region in regions %}
+                    <option value="{{ region.id }}"
+                        {% if selected_region == region.id|stringformat:"s" %}selected{% endif %}>
+                        {{ region.name }}
+                    </option>
+                {% endfor %}
 
-                    <input
-                        type="text"
-                        class="form-control"
-                        name="q"
-                        value="{{ query }}"
-                        placeholder="Поиск...">
+            </select>
+        </div>
 
-                </div>
+        <div class="col-md-2">
 
-                <div class="col-md-3">
+            <select class="form-select" name="status">
 
-                    <select class="form-select" name="region">
+                <option value="">Все статусы</option>
 
-                        <option value="">Все регионы</option>
+                <option value="working"
+                    {% if selected_status == "working" %}selected{% endif %}>
+                    Работает
+                </option>
 
-                        {% for region in regions %}
+                <option value="broken"
+                    {% if selected_status == "broken" %}selected{% endif %}>
+                    Неисправен
+                </option>
 
-                            <option
-                                value="{{ region.id }}"
-                                {% if selected_region == region.id|stringformat:"s" %}selected{% endif %}>
-                                {{ region.name }}
-                            </option>
+                <option value="repair"
+                    {% if selected_status == "repair" %}selected{% endif %}>
+                    В ремонте
+                </option>
 
-                        {% endfor %}
+                <option value="disabled"
+                    {% if selected_status == "disabled" %}selected{% endif %}>
+                    Выведен
+                </option>
 
-                    </select>
+            </select>
 
-                </div>
+        </div>
 
-                <div class="col-md-2">
-
-                    <select class="form-select" name="status">
-
-                        <option value="">Все статусы</option>
-
-                        <option value="ACTIVE"
-                            {% if selected_status == "ACTIVE" %}selected{% endif %}>
-                            ACTIVE
-                        </option>
-
-                        <option value="INACTIVE"
-                            {% if selected_status == "INACTIVE" %}selected{% endif %}>
-                            INACTIVE
-                        </option>
-
-                    </select>
-
-                </div>
-
-                <div class="col-md-2">
-
-                    <button class="btn btn-primary w-100">
-                        Поиск
-                    </button>
-
-                </div>
-
-            </div>
-
-        </form>          <div class="col-auto">
-
-                    <button class="btn btn-primary">
-
-                        Поиск
-
-                    </button>
-
-                </div>
-
-            </div>
-
-        </form>
+        <div class="col-md-2">
+            <button class="btn btn-primary w-100">
+                Поиск
+            </button>
+        </div>
 
     </div>
 
-</div>
+</form>
 
 <div class="card">
 
     <div class="table-responsive">
 
-        <table class="table table-hover table-striped card-table">
+        <table class="table table-striped table-hover">
 
             <thead>
+
                 <tr>
                     <th>Банк</th>
                     <th>Город</th>
-                    <th>Адрес</th>
                     <th>Модель</th>
                     <th>Статус</th>
+                    <th width="140">Действия</th>
                 </tr>
+
             </thead>
 
             <tbody>
@@ -113,19 +101,36 @@
             {% for atm in atms %}
 
                 <tr>
+
                     <td>{{ atm.bank }}</td>
+
                     <td>{{ atm.city }}</td>
-                    <td>{{ atm.address }}</td>
+
                     <td>{{ atm.model }}</td>
-                    <td>{{ atm.status }}</td>
+
+                    <td>{{ atm.get_status_display }}</td>
+
+                    <td>
+
+                        <a href="{% url 'atm_detail' atm.id %}"
+                           class="btn btn-sm btn-primary">
+                            Подробнее
+                        </a>
+
+                    </td>
+
                 </tr>
 
             {% empty %}
 
                 <tr>
+
                     <td colspan="5" class="text-center">
-                        Банкоматы отсутствуют
+
+                        Банкоматов нет.
+
                     </td>
+
                 </tr>
 
             {% endfor %}
@@ -137,5 +142,52 @@
     </div>
 
 </div>
+
+<nav class="mt-4">
+
+    <ul class="pagination justify-content-center">
+
+        {% if page_obj.has_previous %}
+        <li class="page-item">
+            <a class="page-link"
+               href="?page={{ page_obj.previous_page_number }}&q={{ query }}&region={{ selected_region }}&status={{ selected_status }}">
+                ←
+            </a>
+        </li>
+        {% endif %}
+
+        {% for num in page_obj.paginator.page_range %}
+
+            {% if page_obj.number == num %}
+
+                <li class="page-item active">
+                    <span class="page-link">{{ num }}</span>
+                </li>
+
+            {% else %}
+
+                <li class="page-item">
+                    <a class="page-link"
+                       href="?page={{ num }}&q={{ query }}&region={{ selected_region }}&status={{ selected_status }}">
+                        {{ num }}
+                    </a>
+                </li>
+
+            {% endif %}
+
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+        <li class="page-item">
+            <a class="page-link"
+               href="?page={{ page_obj.next_page_number }}&q={{ query }}&region={{ selected_region }}&status={{ selected_status }}">
+                →
+            </a>
+        </li>
+        {% endif %}
+
+    </ul>
+
+</nav>
 
 {% endblock %}
