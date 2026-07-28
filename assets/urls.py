@@ -5,5 +5,6 @@ urlpatterns = [
     path("", views.atm_list, name="atm_list"),
     path("create/", views.atm_create, name="atm_create"),
     path("<int:pk>/edit/", views.atm_update, name="atm_update"),
+    path("<int:pk>/archive/", views.atm_archive, name="atm_archive"),
     path("<int:pk>/", views.atm_detail, name="atm_detail"),
 ]

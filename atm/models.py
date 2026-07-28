@@ -73,6 +73,7 @@ class ATM(models.Model):
         ("broken", "Неисправен"),
         ("repair", "В ремонте"),
         ("disabled", "Выведен"),
+         ("archived", "Архив"),
     ]
 
     bank = models.CharField(max_length=100)

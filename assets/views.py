@@ -4,10 +4,19 @@ from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from .forms import ATMForm
+from django.views.decorators.http import require_POST
 
 
 from atm.models import ATM, Region
 
+@require_POST
+def atm_archive(request, pk):
+    atm = get_object_or_404(ATM, pk=pk)
+
+    atm.status = "archived"
+    atm.save()
+
+    return redirect("atm_list")
 
 @login_required
 def atm_list(request):
