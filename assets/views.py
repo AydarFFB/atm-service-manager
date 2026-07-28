@@ -78,3 +78,25 @@ def atm_create(request):
             "title": "Добавить банкомат",
         },
     )
+
+def atm_update(request, pk):
+    atm = get_object_or_404(ATM, pk=pk)
+
+    if request.method == "POST":
+        form = ATMForm(request.POST, instance=atm)
+
+        if form.is_valid():
+            form.save()
+            return redirect("atm_detail", pk=atm.pk)
+
+    else:
+        form = ATMForm(instance=atm)
+
+    return render(
+        request,
+        "assets/atm_form.html",
+        {
+            "form": form,
+            "title": "Редактировать банкомат",
+        },
+    )

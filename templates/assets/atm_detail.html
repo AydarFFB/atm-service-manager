@@ -16,7 +16,7 @@ ATM {{ atm.id }}
             ← Назад
         </a>
 
-        <a href="#" class="btn btn-warning">
+        <a href="{% url 'atm_update' atm.id %}" class="btn btn-warning">
             ✏️ Редактировать
         </a>
 
