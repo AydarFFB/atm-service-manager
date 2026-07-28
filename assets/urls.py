@@ -3,5 +3,6 @@ from . import views
 
 urlpatterns = [
     path("", views.atm_list, name="atm_list"),
+    path("create/", views.atm_create, name="atm_create"),
     path("<int:pk>/", views.atm_detail, name="atm_detail"),
 ]

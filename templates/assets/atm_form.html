@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}
+{{ title }}
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+
+    <h2>{{ title }}</h2>
+
+    <a href="{% url 'atm_list' %}" class="btn btn-secondary">
+        ← Назад
+    </a>
+
+</div>
+
+<div class="card">
+
+    <div class="card-body">
+
+        <form method="post">
+
+            {% csrf_token %}
+
+            <div class="row">
+
+    <div class="col-md-6 mb-3">
+        <label class="form-label">Банк</label>
+        {{ form.bank }}
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label class="form-label">Регион</label>
+        {{ form.region }}
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label class="form-label">Город</label>
+        {{ form.city }}
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label class="form-label">Модель</label>
+        {{ form.model }}
+    </div>
+
+    <div class="col-12 mb-3">
+        <label class="form-label">Адрес</label>
+        {{ form.address }}
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label class="form-label">Серийный номер</label>
+        {{ form.serial_number }}
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <label class="form-label">Инвентарный номер</label>
+        {{ form.inventory_number }}
+    </div>
+
+    <div class="col-md-4 mb-3">
+        <label class="form-label">Дата установки</label>
+        {{ form.install_date }}
+    </div>
+
+    <div class="col-md-4 mb-3">
+        <label class="form-label">Статус</label>
+        {{ form.status }}
+    </div>
+
+    <div class="col-12 mb-3">
+        <label class="form-label">Комментарий</label>
+        {{ form.comment }}
+    </div>
+
+</div>
+
+            {% if form.errors %}
+
+<div class="alert alert-danger">
+
+    {{ form.errors }}
+
+</div>
+
+{% endif %}
+            <button type="submit" class="btn btn-primary">
+                Сохранить
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}
