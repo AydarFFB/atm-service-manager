@@ -1,8 +1,10 @@
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
+from django.shortcuts import render, redirect, get_object_or_404
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
+from .forms import ATMForm
+
 
 from atm.models import ATM, Region
 
@@ -53,3 +55,26 @@ def atm_detail(request, pk):
     }
 
     return render(request, "assets/atm_detail.html", context)
+
+def atm_create(request):
+
+    if request.method == "POST":
+
+        form = ATMForm(request.POST)
+
+        if form.is_valid():
+            form.save()
+            return redirect("atm_list")
+
+    else:
+
+        form = ATMForm()
+
+    return render(
+        request,
+        "assets/atm_form.html",
+        {
+            "form": form,
+            "title": "Добавить банкомат",
+        },
+    )
