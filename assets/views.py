@@ -23,7 +23,7 @@ def atm_list(request):
     query = request.GET.get("q", "")
     region = request.GET.get("region", "")
     status = request.GET.get("status", "")
-    atms = ATM.objects.all()
+    atms = ATM.objects.exclude(status="archived")
     
     if region:
         atms = atms.filter(region_id=region)
@@ -107,5 +107,16 @@ def atm_update(request, pk):
         {
             "form": form,
             "title": "Редактировать банкомат",
+        },
+    )
+
+def atm_archive_list(request):
+    atms = ATM.objects.filter(status="archived")
+
+    return render(
+        request,
+        "assets/atm_archive.html",
+        {
+            "atms": atms,
         },
     )
