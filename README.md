@@ -1,3 +1,33 @@
+
+## Инструкция по развертыванию в Ubuntu / WSL
+
+### 1. Установка системных зависимостей и инструментов сборки
+```bash
+sudo apt update && sudo apt install -y python3-venv build-essential python3-dev
+2. Настройка виртуального окружения
+python3 -m venv venv
+source venv/bin/activate
+3. Установка зависимостей Python
+pip install -r requirements.txt
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 # ATM Service Manager
 
 ## Готово
