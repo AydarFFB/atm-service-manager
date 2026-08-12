@@ -3,11 +3,11 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
-from .forms import ATMForm
+from .forms import ATMForm, TicketForm
 from django.views.decorators.http import require_POST
 
 
-from atm.models import ATM, Region
+from atm.models import ATM, Region, Ticket
 
 @require_POST
 def atm_archive(request, pk):
@@ -118,5 +118,44 @@ def atm_archive_list(request):
         "assets/atm_archive.html",
         {
             "atms": atms,
+        },
+    )
+
+
+@login_required
+def ticket_list(request):
+    tickets = Ticket.objects.select_related(
+        "atm",
+        "assigned_to"
+    ).order_by("-created_at")
+
+    return render(
+        request,
+        "assets/ticket_list.html",
+        {
+            "tickets": tickets,
+        },
+    )
+
+
+@login_required
+def ticket_create(request):
+
+    if request.method == "POST":
+        form = TicketForm(request.POST)
+
+        if form.is_valid():
+            form.save()
+            return redirect("ticket_list")
+
+    else:
+        form = TicketForm()
+
+    return render(
+        request,
+        "assets/ticket_form.html",
+        {
+            "form": form,
+            "title": "Новая заявка",
         },
     )

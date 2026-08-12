@@ -8,4 +8,6 @@ urlpatterns = [
     path("<int:pk>/archive/", views.atm_archive, name="atm_archive"),
     path("archive/", views.atm_archive_list, name="atm_archive_list"),
     path("<int:pk>/", views.atm_detail, name="atm_detail"),
+    path("tickets/", views.ticket_list, name="ticket_list"),
+    path("tickets/create/", views.ticket_create, name="ticket_create"),
 ]
