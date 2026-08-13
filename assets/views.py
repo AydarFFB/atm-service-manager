@@ -159,3 +159,21 @@ def ticket_create(request):
             "title": "Новая заявка",
         },
     )
+
+@login_required
+def ticket_detail(request, pk):
+    ticket = get_object_or_404(
+        Ticket.objects.select_related(
+            "atm",
+            "assigned_to",
+        ),
+        pk=pk,
+    )
+
+    return render(
+        request,
+        "assets/ticket_detail.html",
+        {
+            "ticket": ticket,
+        },
+    )

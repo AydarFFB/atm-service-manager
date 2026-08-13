@@ -40,7 +40,9 @@
                 <tr>
 
                     <td>
-                        #{{ ticket.id }}
+                        <a href="{% url 'ticket_detail' ticket.id %}">
+                            #{{ ticket.id }}
+                        </a>
                     </td>
 
                     <td>
