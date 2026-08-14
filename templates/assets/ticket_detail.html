@@ -125,4 +125,48 @@
 
 </div>
 
+<div class="card-footer">
+
+    <form method="post"
+          action="{% url 'ticket_status_update' ticket.id %}"
+          class="d-flex gap-2 align-items-center">
+
+        {% csrf_token %}
+
+        <label class="form-label mb-0">
+            Статус:
+        </label>
+
+        <select name="status" class="form-select" style="max-width: 250px;">
+
+            <option value="new"
+                {% if ticket.status == "new" %}selected{% endif %}>
+                Новая
+            </option>
+
+            <option value="in_progress"
+                {% if ticket.status == "in_progress" %}selected{% endif %}>
+                В работе
+            </option>
+
+            <option value="waiting"
+                {% if ticket.status == "waiting" %}selected{% endif %}>
+                Ожидание
+            </option>
+
+            <option value="done"
+                {% if ticket.status == "done" %}selected{% endif %}>
+                Завершена
+            </option>
+
+        </select>
+
+        <button type="submit" class="btn btn-primary">
+            Изменить статус
+        </button>
+
+    </form>
+
+</div>
+
 {% endblock %}

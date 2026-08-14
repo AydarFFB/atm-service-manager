@@ -177,3 +177,126 @@ def ticket_detail(request, pk):
             "ticket": ticket,
         },
     )
+
+@login_required
+@require_POST
+def ticket_status_update(request, pk):
+    ticket = get_object_or_404(
+        Ticket.objects.select_related("atm", "assigned_to"),
+        pk=pk,
+    )
+
+    profile = getattr(request.user, "userprofile", None)
+
+    if profile is None:
+        return redirect("ticket_detail", pk=ticket.pk)
+
+    # Главный администратор — может всё
+    if request.user.is_superuser or (profile and profile.is_super_admin):
+        allowed = True
+
+    # Региональный администратор — только заявки своего региона
+    elif profile.is_region_admin:
+        allowed = ticket.atm.region_id == profile.region_id
+
+    # Инженер — только назначенные ему заявки
+    elif profile.is_service_engineer:
+        allowed = ticket.assigned_to_id == request.user.id
+
+    else:
+        allowed = False
+
+    if not allowed:
+        return redirect("ticket_detail", pk=ticket.pk)
+
+    new_status = request.POST.get("status")
+
+    allowed_statuses = {
+        "new",
+        "in_progress",
+        "waiting",
+        "done",
+    }
+
+    if new_status not in allowed_statuses:
+        return redirect("ticket_detail", pk=ticket.pk)
+
+    ticket.status = new_status
+
+    if new_status == "done":
+        from django.utils import timezone
+        ticket.closed_at = timezone.now()
+    else:
+        ticket.closed_at = None
+
+    ticket.save(
+        update_fields=[
+            "status",
+            "closed_at",
+            "updated_at",
+        ]
+    )
+
+    return redirect("ticket_detail", pk=ticket.pk)
+
+@login_required
+@require_POST
+def ticket_status_update(request, pk):
+    ticket = get_object_or_404(
+        Ticket.objects.select_related("atm", "assigned_to"),
+        pk=pk,
+    )
+
+    profile = getattr(request.user, "userprofile", None)
+
+    # Django Superuser — полный доступ
+    if request.user.is_superuser:
+        allowed = True
+
+    # Главный администратор
+    elif profile and profile.is_super_admin:
+        allowed = True
+
+    # Региональный администратор
+    elif profile and profile.is_region_admin:
+        allowed = ticket.atm.region_id == profile.region_id
+
+    # Инженер
+    elif profile and profile.is_service_engineer:
+        allowed = ticket.assigned_to_id == request.user.id
+
+    else:
+        allowed = False
+
+    if not allowed:
+        return redirect("ticket_detail", pk=ticket.pk)
+
+    new_status = request.POST.get("status")
+
+    allowed_statuses = {
+        "new",
+        "in_progress",
+        "waiting",
+        "done",
+    }
+
+    if new_status not in allowed_statuses:
+        return redirect("ticket_detail", pk=ticket.pk)
+
+    ticket.status = new_status
+
+    if new_status == "done":
+        from django.utils import timezone
+        ticket.closed_at = timezone.now()
+    else:
+        ticket.closed_at = None
+
+    ticket.save(
+        update_fields=[
+            "status",
+            "closed_at",
+            "updated_at",
+        ]
+    )
+
+    return redirect("ticket_detail", pk=ticket.pk)
