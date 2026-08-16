@@ -152,6 +152,13 @@ class Ticket(models.Model):
     blank=True
     )
 
+    closed_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="closed_tickets"
+    )
     def __str__(self):
         return f"Заявка #{self.id}"
 
