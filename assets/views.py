@@ -1,13 +1,12 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect, get_object_or_404
-from django.core.paginator import Paginator
 from django.db.models import Q
-from django.shortcuts import get_object_or_404
-from .forms import ATMForm, TicketForm
+from django.contrib.auth.models import User
 from django.views.decorators.http import require_POST
+from django.core.paginator import Paginator
 
-
-from atm.models import ATM, Region, Ticket
+from atm.models import ATM, Ticket, Region
+from .forms import ATMForm, TicketForm
 
 @require_POST
 def atm_archive(request, pk):
@@ -126,17 +125,88 @@ def atm_archive_list(request):
 def ticket_list(request):
     tickets = Ticket.objects.select_related(
         "atm",
-        "assigned_to"
+        "atm__region",
+        "assigned_to",
     ).order_by("-created_at")
+
+    # Поиск
+    query = request.GET.get("q", "").strip()
+
+    if query:
+        search_filter = (
+            Q(description__icontains=query)
+            | Q(bank_comment__icontains=query)
+            | Q(atm__serial_number__icontains=query)
+            | Q(atm__inventory_number__icontains=query)
+            | Q(atm__bank__icontains=query)
+            | Q(atm__city__icontains=query)
+            | Q(atm__address__icontains=query)
+        )
+
+        if query.isdigit():
+            search_filter |= Q(pk=int(query))
+
+        tickets = tickets.filter(search_filter)
+
+    # Статус
+    status = request.GET.get("status", "").strip()
+
+    if status in {"new", "in_progress", "waiting", "done"}:
+        tickets = tickets.filter(status=status)
+
+    # Регион
+    region_id = request.GET.get("region", "").strip()
+
+    if region_id.isdigit():
+        tickets = tickets.filter(atm__region_id=int(region_id))
+
+    # Инженер
+    engineer_id = request.GET.get("engineer", "").strip()
+
+    if engineer_id.isdigit():
+        tickets = tickets.filter(assigned_to_id=int(engineer_id))
+
+    # Дата создания
+    date_from = request.GET.get("date_from", "").strip()
+    date_to = request.GET.get("date_to", "").strip()
+
+    if date_from:
+        tickets = tickets.filter(created_at__date__gte=date_from)
+
+    if date_to:
+        tickets = tickets.filter(created_at__date__lte=date_to)
+
+    # Пагинация
+
+    paginator = Paginator(tickets, 20)
+
+    page_number = request.GET.get("page")
+
+    page_obj = paginator.get_page(page_number)
+
+    context = {
+        "tickets": page_obj,
+        "page_obj": page_obj,
+
+        "query": query,
+        "selected_status": status,
+        "selected_region": region_id,
+        "selected_engineer": engineer_id,
+        "date_from": date_from,
+        "date_to": date_to,
+
+        "regions": Region.objects.all().order_by("name"),
+
+        "engineers": User.objects.filter(
+            userprofile__role="SERVICE_ENGINEER"
+        ).order_by("username"),
+    }
 
     return render(
         request,
         "assets/ticket_list.html",
-        {
-            "tickets": tickets,
-        },
+        context,
     )
-
 
 @login_required
 def ticket_create(request):

@@ -16,6 +16,209 @@
 
 </div>
 
+
+<!-- Статусы -->
+
+<div class="mb-3">
+
+    <a href="{% url 'ticket_list' %}"
+       class="btn {% if not selected_status %}btn-primary{% else %}btn-outline-primary{% endif %}">
+        Все
+    </a>
+
+    <a href="?status=new"
+       class="btn {% if selected_status == 'new' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+        Новые
+    </a>
+
+    <a href="?status=in_progress"
+       class="btn {% if selected_status == 'in_progress' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+        В работе
+    </a>
+
+    <a href="?status=waiting"
+       class="btn {% if selected_status == 'waiting' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+        Ожидание
+    </a>
+
+    <a href="?status=done"
+       class="btn {% if selected_status == 'done' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+        Завершенные
+    </a>
+
+</div>
+
+
+<!-- Фильтры -->
+
+<div class="card mb-3">
+
+    <div class="card-body">
+
+        <form method="get">
+
+            <div class="row g-3">
+
+                <div class="col-md-4">
+
+                    <label class="form-label">
+                        Поиск
+                    </label>
+
+                    <input
+                        type="text"
+                        name="q"
+                        value="{{ query }}"
+                        class="form-control"
+                        placeholder="№ заявки, ATM, серийный номер..."
+                    >
+
+                </div>
+
+
+                <div class="col-md-2">
+
+                    <label class="form-label">
+                        Статус
+                    </label>
+
+                    <select name="status" class="form-select">
+
+                        <option value="">Все</option>
+
+                        <option value="new"
+                            {% if selected_status == "new" %}selected{% endif %}>
+                            Новая
+                        </option>
+
+                        <option value="in_progress"
+                            {% if selected_status == "in_progress" %}selected{% endif %}>
+                            В работе
+                        </option>
+
+                        <option value="waiting"
+                            {% if selected_status == "waiting" %}selected{% endif %}>
+                            Ожидание
+                        </option>
+
+                        <option value="done"
+                            {% if selected_status == "done" %}selected{% endif %}>
+                            Завершена
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <div class="col-md-2">
+
+                    <label class="form-label">
+                        Регион
+                    </label>
+
+                    <select name="region" class="form-select">
+
+                        <option value="">Все</option>
+
+                        {% for region in regions %}
+
+                            <option
+                                value="{{ region.id }}"
+                                {% if selected_region == region.id|stringformat:"s" %}selected{% endif %}
+                            >
+                                {{ region.name }}
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+
+                <div class="col-md-2">
+
+                    <label class="form-label">
+                        Инженер
+                    </label>
+
+                    <select name="engineer" class="form-select">
+
+                        <option value="">Все</option>
+
+                        {% for engineer in engineers %}
+
+                            <option
+                                value="{{ engineer.id }}"
+                                {% if selected_engineer == engineer.id|stringformat:"s" %}selected{% endif %}
+                            >
+                                {{ engineer.get_full_name|default:engineer.username }}
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+
+                <div class="col-md-2">
+
+                    <label class="form-label">
+                        Дата от
+                    </label>
+
+                    <input
+                        type="date"
+                        name="date_from"
+                        value="{{ date_from }}"
+                        class="form-control"
+                    >
+
+                </div>
+
+
+                <div class="col-md-2">
+
+                    <label class="form-label">
+                        Дата до
+                    </label>
+
+                    <input
+                        type="date"
+                        name="date_to"
+                        value="{{ date_to }}"
+                        class="form-control"
+                    >
+
+                </div>
+
+
+                <div class="col-12">
+
+                    <button type="submit" class="btn btn-primary">
+                        Применить
+                    </button>
+
+                    <a href="{% url 'ticket_list' %}"
+                       class="btn btn-secondary">
+                        Сбросить
+                    </a>
+
+                </div>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+<!-- Таблица -->
+
 <div class="card">
 
     <div class="table-responsive">
@@ -23,14 +226,18 @@
         <table class="table table-hover table-striped card-table">
 
             <thead>
+
                 <tr>
                     <th>№</th>
                     <th>ATM</th>
+                    <th>Банк</th>
+                    <th>Город</th>
                     <th>Описание</th>
                     <th>Инженер</th>
                     <th>Статус</th>
                     <th>Создана</th>
                 </tr>
+
             </thead>
 
             <tbody>
@@ -46,14 +253,23 @@
                     </td>
 
                     <td>
-                        {{ ticket.atm }}
+                        {{ ticket.atm.serial_number }}
                     </td>
 
                     <td>
-                        {{ ticket.description|truncatechars:60 }}
+                        {{ ticket.atm.bank }}
                     </td>
 
                     <td>
+                        {{ ticket.atm.city }}
+                    </td>
+
+                    <td>
+                        {{ ticket.description|truncatechars:50 }}
+                    </td>
+
+                    <td>
+
                         {% if ticket.assigned_to %}
                             {{ ticket.assigned_to.get_full_name|default:ticket.assigned_to.username }}
                         {% else %}
@@ -61,26 +277,31 @@
                                 Не назначен
                             </span>
                         {% endif %}
+
                     </td>
 
                     <td>
 
                         {% if ticket.status == "new" %}
+
                             <span class="badge bg-blue">
                                 {{ ticket.get_status_display }}
                             </span>
 
                         {% elif ticket.status == "in_progress" %}
+
                             <span class="badge bg-yellow text-dark">
                                 {{ ticket.get_status_display }}
                             </span>
 
                         {% elif ticket.status == "waiting" %}
+
                             <span class="badge bg-orange text-dark">
                                 {{ ticket.get_status_display }}
                             </span>
 
                         {% else %}
+
                             <span class="badge bg-green">
                                 {{ ticket.get_status_display }}
                             </span>
@@ -98,9 +319,13 @@
             {% empty %}
 
                 <tr>
-                    <td colspan="6" class="text-center text-muted">
-                        Заявок пока нет
+
+                    <td colspan="8" class="text-center text-muted">
+
+                        Заявок не найдено
+
                     </td>
+
                 </tr>
 
             {% endfor %}
@@ -110,6 +335,57 @@
         </table>
 
     </div>
+
+
+    <!-- Пагинация -->
+
+    {% if page_obj.paginator.num_pages > 1 %}
+
+        <div class="card-footer">
+
+            <ul class="pagination mb-0">
+
+                {% if page_obj.has_previous %}
+
+                    <li class="page-item">
+
+                        <a class="page-link"
+                           href="?page={{ page_obj.previous_page_number }}&q={{ query }}&status={{ selected_status }}&region={{ selected_region }}&engineer={{ selected_engineer }}&date_from={{ date_from }}&date_to={{ date_to }}">
+                            Назад
+                        </a>
+
+                    </li>
+
+                {% endif %}
+
+
+                <li class="page-item active">
+
+                    <span class="page-link">
+                        {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+                    </span>
+
+                </li>
+
+
+                {% if page_obj.has_next %}
+
+                    <li class="page-item">
+
+                        <a class="page-link"
+                           href="?page={{ page_obj.next_page_number }}&q={{ query }}&status={{ selected_status }}&region={{ selected_region }}&engineer={{ selected_engineer }}&date_from={{ date_from }}&date_to={{ date_to }}">
+                            Далее
+                        </a>
+
+                    </li>
+
+                {% endif %}
+
+            </ul>
+
+        </div>
+
+    {% endif %}
 
 </div>
 
