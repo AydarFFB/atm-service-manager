@@ -1,5 +1,5 @@
 from django import forms
-
+from django.contrib.auth.models import User
 from atm.models import ATM, Ticket
 
 
@@ -49,3 +49,26 @@ class TicketForm(forms.ModelForm):
                 attrs={"rows": 3}
             ),
         }
+
+class TicketAssignForm(forms.Form):
+
+    engineer = forms.ModelChoiceField(
+        queryset=User.objects.none(),
+        empty_label="Выберите инженера",
+    )
+
+    def __init__(self, *args, region=None, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        engineers = User.objects.filter(
+            userprofile__role="SERVICE_ENGINEER"
+        )
+
+        if region is not None:
+            engineers = engineers.filter(
+                userprofile__region=region
+            )
+
+        self.fields["engineer"].queryset = engineers.order_by(
+            "username"
+        )

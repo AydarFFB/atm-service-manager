@@ -12,4 +12,15 @@ urlpatterns = [
     path("tickets/create/", views.ticket_create, name="ticket_create"),
     path("tickets/<int:pk>/status/", views.ticket_status_update, name="ticket_status_update",),
     path("tickets/<int:pk>/", views.ticket_detail, name="ticket_detail"),
+    path(
+    "tickets/<int:pk>/assign/",
+    views.ticket_assign,
+    name="ticket_assign",
+),
+
+path(
+    "tickets/<int:pk>/take/",
+    views.ticket_take,
+    name="ticket_take",
+),
 ]

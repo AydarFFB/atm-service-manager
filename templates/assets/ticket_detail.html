@@ -22,6 +22,16 @@
 
         <table class="table table-striped">
 
+        <tr>
+            <th>Назначенный инженер</th>
+            <td>
+                {% if ticket.assigned_to %}
+                    {{ ticket.assigned_to.get_full_name|default:ticket.assigned_to.username }}
+                {% else %}
+                    <span class="text-muted">Не назначен</span>
+                {% endif %}
+            </td>
+        </tr>
             <tr>
                 <th width="250">ATM</th>
                 <td>
@@ -120,6 +130,53 @@
             </tr>
 
         </table>
+
+        {% if assign_form %}
+
+    <div class="card-footer">
+
+        <form method="post"
+              action="{% url 'ticket_assign' ticket.id %}"
+              class="d-flex gap-2 align-items-center">
+
+            {% csrf_token %}
+
+            <label class="form-label mb-0">
+                Назначить инженера:
+            </label>
+
+            {{ assign_form.engineer }}
+
+            <button type="submit" class="btn btn-primary">
+                Назначить
+            </button>
+
+        </form>
+
+    </div>
+
+    {% endif %}
+
+    {% if request.user.userprofile.is_service_engineer %}
+        {% if not ticket.assigned_to %}
+
+            <div class="card-footer">
+
+                <form method="post"
+                      action="{% url 'ticket_take' ticket.id %}">
+
+                    {% csrf_token %}
+
+                    <button type="submit" class="btn btn-primary">
+                        Взять заявку
+                    </button>
+
+                </form>
+
+            </div>
+
+        {% endif %}
+    {% endif %}
 
     </div>
 
