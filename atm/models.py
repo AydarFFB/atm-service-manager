@@ -1,6 +1,7 @@
 from django.db import models
 from django.contrib.auth.models import User
 
+
 class Region(models.Model):
     name = models.CharField(
         max_length=100,
@@ -31,6 +32,7 @@ ROLE_CHOICES = [
     (BANK_EMPLOYEE, "Сотрудник банка"),
 ]
 
+
 class UserProfile(models.Model):
     user = models.OneToOneField(
         User,
@@ -50,7 +52,6 @@ class UserProfile(models.Model):
     def __str__(self):
         return f"{self.user.username} ({self.get_role_display()})"
 
-
     @property
     def is_super_admin(self):
         return self.role == SUPER_ADMIN
@@ -67,26 +68,36 @@ class UserProfile(models.Model):
     def is_bank_employee(self):
         return self.role == BANK_EMPLOYEE
 
+
 class ATM(models.Model):
     STATUS_CHOICES = [
         ("working", "Работает"),
         ("broken", "Неисправен"),
         ("repair", "В ремонте"),
         ("disabled", "Выведен"),
-         ("archived", "Архив"),
+        ("archived", "Архив"),
     ]
 
     bank = models.CharField(max_length=100)
+
     region = models.ForeignKey(
         Region,
         on_delete=models.PROTECT
     )
+
     city = models.CharField(max_length=100)
     address = models.TextField()
 
     model = models.CharField(max_length=100)
-    serial_number = models.CharField(max_length=100, unique=True)
-    inventory_number = models.CharField(max_length=100)
+
+    serial_number = models.CharField(
+        max_length=100,
+        unique=True
+    )
+
+    inventory_number = models.CharField(
+        max_length=100
+    )
 
     install_date = models.DateField()
 
@@ -96,23 +107,32 @@ class ATM(models.Model):
         default="working"
     )
 
-    comment = models.TextField(blank=True)
+    comment = models.TextField(
+        blank=True
+    )
 
     def __str__(self):
         return f"{self.bank} | {self.serial_number}"
 
+
 class Ticket(models.Model):
     STATUS_CHOICES = [
-         ("new", "Новая"),
-         ("in_progress", "В работе"),
-         ("waiting", "Ожидание"),
-         ("done", "Завершена"),
+        ("new", "Новая"),
+        ("in_progress", "В работе"),
+        ("waiting", "Ожидание"),
+        ("done", "Завершена"),
     ]
-
 
     atm = models.ForeignKey(
         ATM,
         on_delete=models.CASCADE
+    )
+
+    # Пользователь, который создал заявку
+    created_by = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+        related_name="created_tickets",
     )
 
     description = models.TextField()
@@ -138,7 +158,7 @@ class Ticket(models.Model):
     )
 
     updated_at = models.DateTimeField(
-    auto_now=True
+        auto_now=True
     )
 
     status = models.CharField(
@@ -148,8 +168,8 @@ class Ticket(models.Model):
     )
 
     closed_at = models.DateTimeField(
-    null=True,
-    blank=True
+        null=True,
+        blank=True
     )
 
     closed_by = models.ForeignKey(
@@ -159,8 +179,58 @@ class Ticket(models.Model):
         blank=True,
         related_name="closed_tickets"
     )
+
     def __str__(self):
         return f"Заявка #{self.id}"
+
+
+class TicketHistory(models.Model):
+
+    ACTION_CHOICES = [
+        ("created", "Создание"),
+        ("assigned", "Назначение"),
+        ("status_changed", "Изменение статуса"),
+        ("closed", "Закрытие"),
+        ("comment_changed", "Изменение комментария"),
+    ]
+
+    ticket = models.ForeignKey(
+        Ticket,
+        on_delete=models.CASCADE,
+        related_name="history",
+    )
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="ticket_history",
+    )
+
+    action = models.CharField(
+        max_length=30,
+        choices=ACTION_CHOICES,
+    )
+
+    old_value = models.TextField(
+        blank=True
+    )
+
+    new_value = models.TextField(
+        blank=True
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    class Meta:
+        ordering = ["created_at"]
+
+    def __str__(self):
+        return f"{self.ticket} — {self.get_action_display()}"
+
 
 class Repair(models.Model):
     atm = models.ForeignKey(

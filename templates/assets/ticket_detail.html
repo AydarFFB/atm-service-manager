@@ -16,159 +16,182 @@
 
 </div>
 
+
 <div class="card">
 
     <div class="card-body">
 
         <table class="table table-striped">
 
-        <tr>
-            <th>Назначенный инженер</th>
-            <td>
-                {% if ticket.assigned_to %}
-                    {{ ticket.assigned_to.get_full_name|default:ticket.assigned_to.username }}
-                {% else %}
-                    <span class="text-muted">Не назначен</span>
-                {% endif %}
-            </td>
-        </tr>
-            <tr>
-                <th width="250">ATM</th>
-                <td>
-                    {{ ticket.atm }}
-                </td>
-            </tr>
+            <tbody>
 
-            <tr>
-                <th>Статус</th>
-                <td>
-                    {% if ticket.status == "new" %}
-                        <span class="badge bg-blue">
-                            {{ ticket.get_status_display }}
-                        </span>
-                    {% elif ticket.status == "in_progress" %}
-                        <span class="badge bg-yellow text-dark">
-                            {{ ticket.get_status_display }}
-                        </span>
-                    {% elif ticket.status == "waiting" %}
-                        <span class="badge bg-orange text-dark">
-                            {{ ticket.get_status_display }}
-                        </span>
-                    {% else %}
-                        <span class="badge bg-green">
-                            {{ ticket.get_status_display }}
-                        </span>
-                    {% endif %}
-                </td>
-            </tr>
+                <tr>
+                    <th width="250">ATM</th>
+                    <td>
+                        {{ ticket.atm }}
+                    </td>
+                </tr>
 
-            <tr>
-                <th>Инженер</th>
-                <td>
-                    {% if ticket.assigned_to %}
-                        {{ ticket.assigned_to.get_full_name|default:ticket.assigned_to.username }}
-                    {% else %}
-                        <span class="text-muted">
-                            Не назначен
-                        </span>
-                    {% endif %}
-                </td>
-            </tr>
+                <tr>
+                    <th>Статус</th>
+                    <td>
 
-            <tr>
-                <th>Описание проблемы</th>
-                <td>
-                    {{ ticket.description }}
-                </td>
-            </tr>
+                        {% if ticket.status == "new" %}
 
-            <tr>
-                <th>Комментарий банка</th>
-                <td>
-                    {% if ticket.bank_comment %}
-                        {{ ticket.bank_comment }}
-                    {% else %}
-                        <span class="text-muted">—</span>
-                    {% endif %}
-                </td>
-            </tr>
+                            <span class="badge bg-blue">
+                                {{ ticket.get_status_display }}
+                            </span>
 
-            <tr>
-                <th>Комментарий инженера</th>
-                <td>
-                    {% if ticket.engineer_comment %}
-                        {{ ticket.engineer_comment }}
-                    {% else %}
-                        <span class="text-muted">—</span>
-                    {% endif %}
-                </td>
-            </tr>
+                        {% elif ticket.status == "in_progress" %}
 
-            <tr>
-                <th>Создана</th>
-                <td>
-                    {{ ticket.created_at|date:"d.m.Y H:i" }}
-                </td>
-            </tr>
+                            <span class="badge bg-yellow text-dark">
+                                {{ ticket.get_status_display }}
+                            </span>
 
-            <tr>
-                <th>Изменена</th>
-                <td>
-                    {{ ticket.updated_at|date:"d.m.Y H:i" }}
-                </td>
-            </tr>
+                        {% elif ticket.status == "waiting" %}
 
-            <tr>
-                <th>Закрыта</th>
-                <td>
-                    {% if ticket.closed_at %}
-                        {{ ticket.closed_at|date:"d.m.Y H:i" }}
-                    {% else %}
-                        <span class="text-muted">Не закрыта</span>
-                    {% endif %}
-                </td>
-            </tr>
+                            <span class="badge bg-orange text-dark">
+                                {{ ticket.get_status_display }}
+                            </span>
+
+                        {% else %}
+
+                            <span class="badge bg-green">
+                                {{ ticket.get_status_display }}
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+                </tr>
+
+                <tr>
+                    <th>Назначенный инженер</th>
+                    <td>
+
+                        {% if ticket.assigned_to %}
+
+                            {{ ticket.assigned_to.get_full_name|default:ticket.assigned_to.username }}
+
+                        {% else %}
+
+                            <span class="text-muted">
+                                Не назначен
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+                </tr>
+
+                <tr>
+                    <th>Описание проблемы</th>
+                    <td>
+                        {{ ticket.description }}
+                    </td>
+                </tr>
+
+                <tr>
+                    <th>Комментарий банка</th>
+                    <td>
+
+                        {% if ticket.bank_comment %}
+                            {{ ticket.bank_comment }}
+                        {% else %}
+                            <span class="text-muted">—</span>
+                        {% endif %}
+
+                    </td>
+                </tr>
+
+                <tr>
+                    <th>Комментарий инженера</th>
+                    <td>
+
+                        {% if ticket.engineer_comment %}
+                            {{ ticket.engineer_comment }}
+                        {% else %}
+                            <span class="text-muted">—</span>
+                        {% endif %}
+
+                    </td>
+                </tr>
+
+                <tr>
+                    <th>Создана</th>
+                    <td>
+                        {{ ticket.created_at|date:"d.m.Y H:i" }}
+                    </td>
+                </tr>
+
+                <tr>
+                    <th>Изменена</th>
+                    <td>
+                        {{ ticket.updated_at|date:"d.m.Y H:i" }}
+                    </td>
+                </tr>
+
+                <tr>
+                    <th>Закрыта</th>
+                    <td>
+
+                        {% if ticket.closed_at %}
+
+                            {{ ticket.closed_at|date:"d.m.Y H:i" }}
+
+                        {% else %}
+
+                            <span class="text-muted">
+                                Не закрыта
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+                </tr>
+
+                <tr>
+                    <th>Закрыл</th>
+                    <td>
+
+                        {% if ticket.closed_by %}
+
+                            {{ ticket.closed_by.get_full_name|default:ticket.closed_by.username }}
+
+                        {% else %}
+
+                            <span class="text-muted">
+                                —
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+                </tr>
+
+            </tbody>
 
         </table>
 
+
         {% if assign_form %}
-
-    <div class="card-footer">
-
-        <form method="post"
-              action="{% url 'ticket_assign' ticket.id %}"
-              class="d-flex gap-2 align-items-center">
-
-            {% csrf_token %}
-
-            <label class="form-label mb-0">
-                Назначить инженера:
-            </label>
-
-            {{ assign_form.engineer }}
-
-            <button type="submit" class="btn btn-primary">
-                Назначить
-            </button>
-
-        </form>
-
-    </div>
-
-    {% endif %}
-
-    {% if request.user.userprofile.is_service_engineer %}
-        {% if not ticket.assigned_to %}
 
             <div class="card-footer">
 
                 <form method="post"
-                      action="{% url 'ticket_take' ticket.id %}">
+                      action="{% url 'ticket_assign' ticket.id %}"
+                      class="d-flex gap-2 align-items-center">
 
                     {% csrf_token %}
 
+                    <label class="form-label mb-0">
+                        Назначить инженера:
+                    </label>
+
+                    {{ assign_form.engineer }}
+
                     <button type="submit" class="btn btn-primary">
-                        Взять заявку
+                        Назначить
                     </button>
 
                 </form>
@@ -176,53 +199,158 @@
             </div>
 
         {% endif %}
-    {% endif %}
+
+
+        {% if request.user.userprofile.is_service_engineer %}
+
+            {% if not ticket.assigned_to %}
+
+                <div class="card-footer">
+
+                    <form method="post"
+                          action="{% url 'ticket_take' ticket.id %}">
+
+                        {% csrf_token %}
+
+                        <button type="submit" class="btn btn-primary">
+                            Взять заявку
+                        </button>
+
+                    </form>
+
+                </div>
+
+            {% endif %}
+
+        {% endif %}
+
+
+        <!-- Закрытие заявки -->
+
+        {% if ticket.status != "done" %}
+
+            {% if request.user.is_superuser or request.user.userprofile.is_super_admin %}
+
+                <div class="card-footer">
+
+                    <form method="post"
+                          action="{% url 'ticket_close' ticket.id %}">
+
+                        {% csrf_token %}
+
+                        <button type="submit"
+                                class="btn btn-success">
+                            ✓ Закрыть заявку
+                        </button>
+
+                    </form>
+
+                </div>
+
+            {% elif request.user.userprofile.is_region_admin %}
+
+                {% if ticket.atm.region_id == request.user.userprofile.region_id %}
+
+                    <div class="card-footer">
+
+                        <form method="post"
+                              action="{% url 'ticket_close' ticket.id %}">
+
+                            {% csrf_token %}
+
+                            <button type="submit"
+                                    class="btn btn-success">
+                                ✓ Закрыть заявку
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                {% endif %}
+
+            {% elif request.user.userprofile.is_service_engineer %}
+
+                {% if ticket.assigned_to_id == request.user.id %}
+
+                    <div class="card-footer">
+
+                        <form method="post"
+                              action="{% url 'ticket_close' ticket.id %}">
+
+                            {% csrf_token %}
+
+                            <button type="submit"
+                                    class="btn btn-success">
+                                ✓ Закрыть заявку
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                {% endif %}
+
+            {% endif %}
+
+        {% endif %}
+
+
+        <!-- Изменение статуса -->
+        <!-- Только главный администратор -->
+
+        {% if request.user.is_superuser or request.user.userprofile.is_super_admin %}
+
+            <div class="card-footer">
+
+                <form method="post"
+                      action="{% url 'ticket_status_update' ticket.id %}"
+                      class="d-flex gap-2 align-items-center">
+
+                    {% csrf_token %}
+
+                    <label class="form-label mb-0">
+                        Статус:
+                    </label>
+
+                    <select name="status"
+                            class="form-select"
+                            style="max-width: 250px;">
+
+                        <option value="new"
+                            {% if ticket.status == "new" %}selected{% endif %}>
+                            Новая
+                        </option>
+
+                        <option value="in_progress"
+                            {% if ticket.status == "in_progress" %}selected{% endif %}>
+                            В работе
+                        </option>
+
+                        <option value="waiting"
+                            {% if ticket.status == "waiting" %}selected{% endif %}>
+                            Ожидание
+                        </option>
+
+                        <option value="done"
+                            {% if ticket.status == "done" %}selected{% endif %}>
+                            Завершена
+                        </option>
+
+                    </select>
+
+                    <button type="submit"
+                            class="btn btn-primary">
+                        Изменить статус
+                    </button>
+
+                </form>
+
+            </div>
+
+        {% endif %}
 
     </div>
-
-</div>
-
-<div class="card-footer">
-
-    <form method="post"
-          action="{% url 'ticket_status_update' ticket.id %}"
-          class="d-flex gap-2 align-items-center">
-
-        {% csrf_token %}
-
-        <label class="form-label mb-0">
-            Статус:
-        </label>
-
-        <select name="status" class="form-select" style="max-width: 250px;">
-
-            <option value="new"
-                {% if ticket.status == "new" %}selected{% endif %}>
-                Новая
-            </option>
-
-            <option value="in_progress"
-                {% if ticket.status == "in_progress" %}selected{% endif %}>
-                В работе
-            </option>
-
-            <option value="waiting"
-                {% if ticket.status == "waiting" %}selected{% endif %}>
-                Ожидание
-            </option>
-
-            <option value="done"
-                {% if ticket.status == "done" %}selected{% endif %}>
-                Завершена
-            </option>
-
-        </select>
-
-        <button type="submit" class="btn btn-primary">
-            Изменить статус
-        </button>
-
-    </form>
 
 </div>
 

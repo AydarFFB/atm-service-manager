@@ -23,4 +23,9 @@ path(
     views.ticket_take,
     name="ticket_take",
 ),
+path(
+    "tickets/<int:pk>/close/",
+    views.ticket_close,
+    name="ticket_close",
+),
 ]

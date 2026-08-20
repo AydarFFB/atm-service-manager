@@ -379,3 +379,58 @@ def ticket_take(request, pk):
     )
 
     return redirect("ticket_detail", pk=ticket.pk)
+
+@login_required
+@require_POST
+def ticket_close(request, pk):
+    ticket = get_object_or_404(
+        Ticket.objects.select_related(
+            "atm",
+            "atm__region",
+            "assigned_to",
+        ),
+        pk=pk,
+    )
+
+    profile = getattr(request.user, "userprofile", None)
+
+    # Главный администратор — может закрыть любую заявку
+    if request.user.is_superuser or (
+        profile and profile.is_super_admin
+    ):
+        allowed = True
+
+    # Начальник региона — только заявки своего региона
+    elif profile and profile.is_region_admin:
+        allowed = ticket.atm.region_id == profile.region_id
+
+    # Инженер — только назначенную ему заявку
+    elif profile and profile.is_service_engineer:
+        allowed = ticket.assigned_to_id == request.user.id
+
+    else:
+        allowed = False
+
+    if not allowed:
+        return redirect("ticket_detail", pk=ticket.pk)
+
+    # Уже закрыта
+    if ticket.status == "done":
+        return redirect("ticket_detail", pk=ticket.pk)
+
+    from django.utils import timezone
+
+    ticket.status = "done"
+    ticket.closed_at = timezone.now()
+    ticket.closed_by = request.user
+
+    ticket.save(
+        update_fields=[
+            "status",
+            "closed_at",
+            "closed_by",
+            "updated_at",
+        ]
+    )
+
+    return redirect("ticket_detail", pk=ticket.pk)
