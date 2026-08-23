@@ -32,6 +32,14 @@ ROLE_CHOICES = [
     (BANK_EMPLOYEE, "Сотрудник банка"),
 ]
 
+class Bank(models.Model):
+    name = models.CharField(
+        max_length=150,
+        unique=True
+    )
+
+    def __str__(self):
+        return self.name
 
 class UserProfile(models.Model):
     user = models.OneToOneField(
@@ -44,6 +52,12 @@ class UserProfile(models.Model):
         on_delete=models.PROTECT
     )
 
+    bank = models.ForeignKey(
+        Bank,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+    )
     role = models.CharField(
         max_length=30,
         choices=ROLE_CHOICES
@@ -78,7 +92,10 @@ class ATM(models.Model):
         ("archived", "Архив"),
     ]
 
-    bank = models.CharField(max_length=100)
+    bank = models.ForeignKey(
+        Bank,
+        on_delete=models.PROTECT
+    )
 
     region = models.ForeignKey(
         Region,
