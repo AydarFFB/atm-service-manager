@@ -5,15 +5,45 @@ from django.contrib.auth.models import User
 from django.views.decorators.http import require_POST
 from django.core.paginator import Paginator
 
-from atm.models import ATM, Ticket, Region
+from atm.models import (
+    ATM,
+    Ticket,
+    TicketHistory,
+    Region,
+    Bank,
+)
 from .forms import ATMForm, TicketForm, TicketAssignForm
 
+
+@login_required
 @require_POST
 def atm_archive(request, pk):
-    atm = get_object_or_404(ATM, pk=pk)
+
+    atm = get_object_or_404(
+        ATM,
+        pk=pk,
+    )
+
+    profile = getattr(
+        request.user,
+        "userprofile",
+        None,
+    )
+
+    if not profile:
+        return redirect("atm_list")
+
+    # Банк-сотрудник не может архивировать ATM
+    if profile.is_bank_employee:
+        return redirect(
+            "atm_detail",
+            pk=atm.pk,
+        )
 
     atm.status = "archived"
-    atm.save()
+    atm.save(
+        update_fields=["status"]
+    )
 
     return redirect("atm_list")
 
@@ -22,7 +52,25 @@ def atm_list(request):
     query = request.GET.get("q", "")
     region = request.GET.get("region", "")
     status = request.GET.get("status", "")
-    atms = ATM.objects.exclude(status="archived")
+    profile = getattr(
+        request.user,
+        "userprofile",
+        None,
+    )
+
+    atms = ATM.objects.exclude(
+        status="archived"
+    )
+
+    if profile and profile.is_bank_employee:
+
+        if not profile.bank:
+            atms = atms.none()
+        else:
+            atms = atms.filter(
+                bank=profile.bank,
+                region=profile.region,
+            )
     
     if region:
         atms = atms.filter(region_id=region)
@@ -31,7 +79,7 @@ def atm_list(request):
         atms = atms.filter(status=status)
     if query:
         atms = atms.filter(
-            Q(bank__icontains=query) |
+            Q(bank__name__icontains=query) |
             Q(city__icontains=query) |
             Q(address__icontains=query) |
             Q(serial_number__icontains=query) |
@@ -55,28 +103,71 @@ def atm_list(request):
 
     return render(request, "assets/atm_list.html", context)
 
+@login_required
 def atm_detail(request, pk):
-    atm = get_object_or_404(ATM, pk=pk)
+    atm = get_object_or_404(
+        ATM,
+        pk=pk,
+    )
 
-    context = {
-        "atm": atm,
-    }
+    profile = getattr(
+        request.user,
+        "userprofile",
+        None,
+    )
 
-    return render(request, "assets/atm_detail.html", context)
+    if profile and profile.is_bank_employee:
 
+        if (
+            not profile.bank
+            or atm.bank_id != profile.bank_id
+            or atm.region_id != profile.region_id
+        ):
+            return redirect(
+                "atm_list"
+            )
+
+    return render(
+        request,
+        "assets/atm_detail.html",
+        {
+            "atm": atm,
+        },
+    )
+
+
+
+@login_required
 def atm_create(request):
+
+    profile = getattr(
+        request.user,
+        "userprofile",
+        None,
+    )
+
+    if not profile:
+        return redirect("atm_list")
+
+    # Банковский сотрудник не управляет ATM
+    if profile.is_bank_employee:
+        return redirect("atm_list")
 
     if request.method == "POST":
 
-        form = ATMForm(request.POST)
+        form = ATMForm(
+            request.POST,
+            user=request.user,
+        )
 
         if form.is_valid():
             form.save()
             return redirect("atm_list")
 
     else:
-
-        form = ATMForm()
+        form = ATMForm(
+            user=request.user,
+        )
 
     return render(
         request,
@@ -87,18 +178,52 @@ def atm_create(request):
         },
     )
 
+@login_required
 def atm_update(request, pk):
-    atm = get_object_or_404(ATM, pk=pk)
+
+    atm = get_object_or_404(
+        ATM,
+        pk=pk,
+    )
+
+    profile = getattr(
+        request.user,
+        "userprofile",
+        None,
+    )
+
+    if not profile:
+        return redirect("atm_list")
+
+    # Банковский сотрудник только смотрит ATM
+    if profile.is_bank_employee:
+        return redirect(
+            "atm_detail",
+            pk=atm.pk,
+        )
 
     if request.method == "POST":
-        form = ATMForm(request.POST, instance=atm)
+
+        form = ATMForm(
+            request.POST,
+            instance=atm,
+            user=request.user,
+        )
 
         if form.is_valid():
             form.save()
-            return redirect("atm_detail", pk=atm.pk)
+
+            return redirect(
+                "atm_detail",
+                pk=atm.pk,
+            )
 
     else:
-        form = ATMForm(instance=atm)
+
+        form = ATMForm(
+            instance=atm,
+            user=request.user,
+        )
 
     return render(
         request,
@@ -109,8 +234,29 @@ def atm_update(request, pk):
         },
     )
 
+
+@login_required
 def atm_archive_list(request):
-    atms = ATM.objects.filter(status="archived")
+
+    profile = getattr(
+        request.user,
+        "userprofile",
+        None,
+    )
+
+    atms = ATM.objects.filter(
+        status="archived"
+    )
+
+    if profile and profile.is_bank_employee:
+
+        if not profile.bank:
+            atms = atms.none()
+        else:
+            atms = atms.filter(
+                bank=profile.bank,
+                region=profile.region,
+            )
 
     return render(
         request,
@@ -120,19 +266,65 @@ def atm_archive_list(request):
         },
     )
 
-
 @login_required
 def ticket_list(request):
+
+    profile = getattr(request.user, "userprofile", None)
+
     tickets = Ticket.objects.select_related(
         "atm",
         "atm__region",
         "assigned_to",
+        "created_by",
+        "closed_by",
     ).order_by("-created_at")
 
-    # Поиск
+    # =========================================================
+    # ПРАВА ДОСТУПА
+    # =========================================================
+
+    # Главный администратор — все заявки
+    if request.user.is_superuser or (
+        profile and profile.is_super_admin
+    ):
+        pass
+
+    # Начальник региона — только заявки своего региона
+    elif profile and profile.is_region_admin:
+        tickets = tickets.filter(
+            atm__region_id=profile.region_id
+        )
+
+    # Сервисный инженер — заявки, назначенные ему,
+    # либо доступные для взятия в его регионе
+    elif profile and profile.is_service_engineer:
+        tickets = tickets.filter(
+            Q(assigned_to=request.user)
+            |
+            Q(
+                assigned_to__isnull=True,
+                atm__region_id=profile.region_id,
+            )
+        )
+
+    # Сотрудник банка — только заявки, созданные им
+    elif profile and profile.is_bank_employee:
+        tickets = tickets.filter(
+            created_by=request.user
+        )
+
+    # Пользователь без профиля — ничего
+    else:
+        tickets = tickets.none()
+
+    # =========================================================
+    # ПОИСК
+    # =========================================================
+
     query = request.GET.get("q", "").strip()
 
     if query:
+
         search_filter = (
             Q(description__icontains=query)
             | Q(bank_comment__icontains=query)
@@ -148,35 +340,62 @@ def ticket_list(request):
 
         tickets = tickets.filter(search_filter)
 
-    # Статус
+    # =========================================================
+    # СТАТУС
+    # =========================================================
+
     status = request.GET.get("status", "").strip()
 
-    if status in {"new", "in_progress", "waiting", "done"}:
+    if status in {
+        "new",
+        "in_progress",
+        "waiting",
+        "done",
+    }:
         tickets = tickets.filter(status=status)
 
-    # Регион
+    # =========================================================
+    # РЕГИОН
+    # =========================================================
+
     region_id = request.GET.get("region", "").strip()
 
     if region_id.isdigit():
-        tickets = tickets.filter(atm__region_id=int(region_id))
+        tickets = tickets.filter(
+            atm__region_id=int(region_id)
+        )
 
-    # Инженер
+    # =========================================================
+    # ИНЖЕНЕР
+    # =========================================================
+
     engineer_id = request.GET.get("engineer", "").strip()
 
     if engineer_id.isdigit():
-        tickets = tickets.filter(assigned_to_id=int(engineer_id))
+        tickets = tickets.filter(
+            assigned_to_id=int(engineer_id)
+        )
 
-    # Дата создания
+    # =========================================================
+    # ДАТА СОЗДАНИЯ
+    # =========================================================
+
     date_from = request.GET.get("date_from", "").strip()
     date_to = request.GET.get("date_to", "").strip()
 
     if date_from:
-        tickets = tickets.filter(created_at__date__gte=date_from)
+        tickets = tickets.filter(
+            created_at__date__gte=date_from
+        )
 
     if date_to:
-        tickets = tickets.filter(created_at__date__lte=date_to)
+        tickets = tickets.filter(
+            created_at__date__lte=date_to
+        )
 
-    # Пагинация
+    # =========================================================
+    # ПАГИНАЦИЯ
+    # =========================================================
 
     paginator = Paginator(tickets, 20)
 
@@ -215,8 +434,24 @@ def ticket_create(request):
         form = TicketForm(request.POST)
 
         if form.is_valid():
-            form.save()
-            return redirect("ticket_list")
+            ticket = form.save(commit=False)
+
+            # Автор заявки — текущий пользователь
+            ticket.created_by = request.user
+
+            ticket.save()
+
+            # Первая запись истории
+            TicketHistory.objects.create(
+                ticket=ticket,
+                user=request.user,
+                action="created",
+            )
+
+            return redirect(
+                "ticket_detail",
+                pk=ticket.pk,
+            )
 
     else:
         form = TicketForm()
@@ -232,16 +467,61 @@ def ticket_create(request):
 
 @login_required
 def ticket_detail(request, pk):
+
+    profile = getattr(request.user, "userprofile", None)
+
     ticket = get_object_or_404(
         Ticket.objects.select_related(
             "atm",
             "atm__region",
             "assigned_to",
+            "created_by",
+            "closed_by",
         ),
         pk=pk,
     )
 
-    profile = getattr(request.user, "userprofile", None)
+    # =========================================================
+    # ПРОВЕРКА ДОСТУПА
+    # =========================================================
+
+    # Главный администратор
+    if request.user.is_superuser or (
+        profile and profile.is_super_admin
+    ):
+        allowed = True
+
+    # Начальник региона
+    elif profile and profile.is_region_admin:
+        allowed = (
+            ticket.atm.region_id == profile.region_id
+        )
+
+    # Инженер
+    elif profile and profile.is_service_engineer:
+        allowed = (
+            ticket.assigned_to_id == request.user.id
+            or (
+                ticket.assigned_to_id is None
+                and ticket.atm.region_id == profile.region_id
+            )
+        )
+
+    # Сотрудник банка
+    elif profile and profile.is_bank_employee:
+        allowed = (
+            ticket.created_by_id == request.user.id
+        )
+
+    else:
+        allowed = False
+
+    if not allowed:
+        return redirect("ticket_list")
+
+    # =========================================================
+    # ФОРМА НАЗНАЧЕНИЯ
+    # =========================================================
 
     assign_form = None
 
@@ -253,10 +533,20 @@ def ticket_detail(request, pk):
 
     # Начальник региона
     elif profile and profile.is_region_admin:
+
         if ticket.atm.region_id == profile.region_id:
+
             assign_form = TicketAssignForm(
                 region=ticket.atm.region,
             )
+
+    # =========================================================
+    # ИСТОРИЯ
+    # =========================================================
+
+    history = ticket.history.select_related(
+        "user"
+    ).all()
 
     return render(
         request,
@@ -264,22 +554,40 @@ def ticket_detail(request, pk):
         {
             "ticket": ticket,
             "assign_form": assign_form,
+            "history": history,
         },
     )
 
 @login_required
 @require_POST
 def ticket_status_update(request, pk):
-    ticket = get_object_or_404(Ticket, pk=pk)
+    ticket = get_object_or_404(
+        Ticket,
+        pk=pk,
+    )
 
-    profile = getattr(request.user, "userprofile", None)
+    profile = getattr(
+        request.user,
+        "userprofile",
+        None,
+    )
 
     # Только главный администратор
     if not (
         request.user.is_superuser
         or (profile and profile.is_super_admin)
     ):
-        return redirect("ticket_detail", pk=ticket.pk)
+        return redirect(
+            "ticket_detail",
+            pk=ticket.pk,
+        )
+    
+       # Закрытую заявку повторно открыть нельзя
+    if ticket.status == "done":
+        return redirect(
+            "ticket_detail",
+            pk=ticket.pk,
+        )
 
     new_status = request.POST.get("status")
 
@@ -291,7 +599,20 @@ def ticket_status_update(request, pk):
     }
 
     if new_status not in allowed_statuses:
-        return redirect("ticket_detail", pk=ticket.pk)
+        return redirect(
+            "ticket_detail",
+            pk=ticket.pk,
+        )
+
+    old_status = ticket.status
+
+    # Если статус фактически не изменился,
+    # ничего в историю не записываем.
+    if old_status == new_status:
+        return redirect(
+            "ticket_detail",
+            pk=ticket.pk,
+        )
 
     ticket.status = new_status
 
@@ -302,40 +623,70 @@ def ticket_status_update(request, pk):
         ]
     )
 
-    return redirect("ticket_detail", pk=ticket.pk)
+    TicketHistory.objects.create(
+        ticket=ticket,
+        user=request.user,
+        action="status_changed",
+        old_value=old_status,
+        new_value=new_status,
+    )
+
+    return redirect(
+        "ticket_detail",
+        pk=ticket.pk,
+    )
 
 @login_required
 @require_POST
 def ticket_assign(request, pk):
     ticket = get_object_or_404(
-        Ticket.objects.select_related("atm", "atm__region"),
+        Ticket.objects.select_related(
+            "atm",
+            "atm__region",
+            "assigned_to",
+        ),
         pk=pk,
     )
 
-    profile = getattr(request.user, "userprofile", None)
+    profile = getattr(
+        request.user,
+        "userprofile",
+        None,
+    )
 
-    # Главный администратор
+    # Главный администратор — может назначать любую заявку
     if request.user.is_superuser or (
         profile and profile.is_super_admin
     ):
         form = TicketAssignForm(request.POST)
 
-    # Начальник региона
+    # Начальник региона — только заявки своего региона
     elif profile and profile.is_region_admin:
 
         if ticket.atm.region_id != profile.region_id:
-            return redirect("ticket_detail", pk=ticket.pk)
+            return redirect(
+                "ticket_detail",
+                pk=ticket.pk,
+            )
 
         form = TicketAssignForm(
             request.POST,
             region=ticket.atm.region,
         )
 
+    # Остальные назначать не могут
     else:
-        return redirect("ticket_detail", pk=ticket.pk)
+        return redirect(
+            "ticket_detail",
+            pk=ticket.pk,
+        )
 
     if form.is_valid():
-        ticket.assigned_to = form.cleaned_data["engineer"]
+
+        engineer = form.cleaned_data["engineer"]
+        old_engineer = ticket.assigned_to
+
+        ticket.assigned_to = engineer
 
         ticket.save(
             update_fields=[
@@ -344,30 +695,61 @@ def ticket_assign(request, pk):
             ]
         )
 
-    return redirect("ticket_detail", pk=ticket.pk)
+        TicketHistory.objects.create(
+            ticket=ticket,
+            user=request.user,
+            action="assigned",
+            old_value=(
+                old_engineer.username
+                if old_engineer
+                else ""
+            ),
+            new_value=engineer.username,
+        )
+
+    return redirect(
+        "ticket_detail",
+        pk=ticket.pk,
+    )
 
 
 @login_required
 @require_POST
 def ticket_take(request, pk):
-    ticket = get_object_or_404(Ticket, pk=pk)
+    ticket = get_object_or_404(
+        Ticket,
+        pk=pk,
+    )
 
-    profile = getattr(request.user, "userprofile", None)
+    profile = getattr(
+        request.user,
+        "userprofile",
+        None,
+    )
 
     # Только сервисный инженер
     if not (
         profile
         and profile.is_service_engineer
     ):
-        return redirect("ticket_detail", pk=ticket.pk)
+        return redirect(
+            "ticket_detail",
+            pk=ticket.pk,
+        )
 
     # Только свой регион
     if ticket.atm.region_id != profile.region_id:
-        return redirect("ticket_detail", pk=ticket.pk)
+        return redirect(
+            "ticket_detail",
+            pk=ticket.pk,
+        )
 
     # Уже назначенную заявку взять нельзя
     if ticket.assigned_to_id is not None:
-        return redirect("ticket_detail", pk=ticket.pk)
+        return redirect(
+            "ticket_detail",
+            pk=ticket.pk,
+        )
 
     ticket.assigned_to = request.user
 
@@ -378,7 +760,19 @@ def ticket_take(request, pk):
         ]
     )
 
-    return redirect("ticket_detail", pk=ticket.pk)
+    TicketHistory.objects.create(
+        ticket=ticket,
+        user=request.user,
+        action="assigned",
+        old_value="",
+        new_value=request.user.username,
+    )
+
+    return redirect(
+        "ticket_detail",
+        pk=ticket.pk,
+    )
+
 
 @login_required
 @require_POST
@@ -392,7 +786,11 @@ def ticket_close(request, pk):
         pk=pk,
     )
 
-    profile = getattr(request.user, "userprofile", None)
+    profile = getattr(
+        request.user,
+        "userprofile",
+        None,
+    )
 
     # Главный администратор — может закрыть любую заявку
     if request.user.is_superuser or (
@@ -402,23 +800,38 @@ def ticket_close(request, pk):
 
     # Начальник региона — только заявки своего региона
     elif profile and profile.is_region_admin:
-        allowed = ticket.atm.region_id == profile.region_id
+        allowed = (
+            ticket.atm.region_id
+            == profile.region_id
+        )
 
     # Инженер — только назначенную ему заявку
     elif profile and profile.is_service_engineer:
-        allowed = ticket.assigned_to_id == request.user.id
+        allowed = (
+            ticket.assigned_to_id
+            == request.user.id
+        )
 
+    # Банк закрывать не может
     else:
         allowed = False
 
     if not allowed:
-        return redirect("ticket_detail", pk=ticket.pk)
+        return redirect(
+            "ticket_detail",
+            pk=ticket.pk,
+        )
 
     # Уже закрыта
     if ticket.status == "done":
-        return redirect("ticket_detail", pk=ticket.pk)
+        return redirect(
+            "ticket_detail",
+            pk=ticket.pk,
+        )
 
     from django.utils import timezone
+
+    old_status = ticket.status
 
     ticket.status = "done"
     ticket.closed_at = timezone.now()
@@ -433,4 +846,15 @@ def ticket_close(request, pk):
         ]
     )
 
-    return redirect("ticket_detail", pk=ticket.pk)
+    TicketHistory.objects.create(
+        ticket=ticket,
+        user=request.user,
+        action="closed",
+        old_value=old_status,
+        new_value="done",
+    )
+
+    return redirect(
+        "ticket_detail",
+        pk=ticket.pk,
+    )

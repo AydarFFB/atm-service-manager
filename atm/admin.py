@@ -1,6 +1,7 @@
 from django.utils import timezone
 from django.contrib import admin
 from .models import (
+    Bank,
     Region,
     UserProfile,
     ATM,
@@ -11,6 +12,60 @@ from .models import (
     SERVICE_ENGINEER,
     BANK_EMPLOYEE,
 )
+
+@admin.register(Bank)
+class BankAdmin(admin.ModelAdmin):
+    list_display = (
+        "name",
+    )
+
+    search_fields = (
+        "name",
+    )
+
+    def has_view_permission(self, request, obj=None):
+        if request.user.is_superuser:
+            return True
+
+        try:
+            profile = request.user.userprofile
+        except UserProfile.DoesNotExist:
+            return False
+
+        return profile.is_super_admin
+
+    def has_add_permission(self, request):
+        if request.user.is_superuser:
+            return True
+
+        try:
+            profile = request.user.userprofile
+        except UserProfile.DoesNotExist:
+            return False
+
+        return profile.is_super_admin
+
+    def has_change_permission(self, request, obj=None):
+        if request.user.is_superuser:
+            return True
+
+        try:
+            profile = request.user.userprofile
+        except UserProfile.DoesNotExist:
+            return False
+
+        return profile.is_super_admin
+
+    def has_delete_permission(self, request, obj=None):
+        if request.user.is_superuser:
+            return True
+
+        try:
+            profile = request.user.userprofile
+        except UserProfile.DoesNotExist:
+            return False
+
+        return profile.is_super_admin
 
 @admin.register(Region)
 class RegionAdmin(admin.ModelAdmin):

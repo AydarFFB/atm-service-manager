@@ -1,6 +1,6 @@
 from django import forms
 from django.contrib.auth.models import User
-from atm.models import ATM, Ticket
+from atm.models import ATM, Ticket, Bank, Region
 
 
 class ATMForm(forms.ModelForm):
@@ -25,9 +25,37 @@ class ATMForm(forms.ModelForm):
             "install_date": forms.DateInput(
                 attrs={"type": "date"}
             ),
-            "address": forms.Textarea(attrs={"rows": 3}),
-            "comment": forms.Textarea(attrs={"rows": 3}),
+            "address": forms.Textarea(
+                attrs={"rows": 3}
+            ),
+            "comment": forms.Textarea(
+                attrs={"rows": 3}
+            ),
         }
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        if user is None:
+            return
+
+        profile = getattr(
+            user,
+            "userprofile",
+            None,
+        )
+
+        if profile and profile.is_bank_employee:
+
+            self.fields["bank"].queryset = Bank.objects.filter(
+                id=profile.bank_id
+            )
+
+            self.fields["region"].queryset = Region.objects.filter(
+                id=profile.region_id
+            )
+
+            self.fields["status"].disabled = True
 
 class TicketForm(forms.ModelForm):
 
@@ -38,7 +66,6 @@ class TicketForm(forms.ModelForm):
             "atm",
             "description",
             "bank_comment",
-            "assigned_to",
         ]
 
         widgets = {
@@ -49,6 +76,30 @@ class TicketForm(forms.ModelForm):
                 attrs={"rows": 3}
             ),
         }
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        if user is None:
+            return
+
+        profile = getattr(
+            user,
+            "userprofile",
+            None,
+        )
+
+        if profile and profile.is_bank_employee:
+            self.fields["atm"].queryset = ATM.objects.filter(
+                bank=profile.bank,
+                region=profile.region,
+            ).exclude(
+                status="archived"
+            ).order_by(
+                "bank",
+                "city",
+                "address",
+            )
 
 class TicketAssignForm(forms.Form):
 
