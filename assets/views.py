@@ -430,22 +430,47 @@ def ticket_list(request):
 @login_required
 def ticket_create(request):
 
+    profile = getattr(request.user, "userprofile", None)
+
     if request.method == "POST":
-        form = TicketForm(request.POST)
+        form = TicketForm(
+            request.POST,
+            user=request.user,
+        )
 
         if form.is_valid():
             ticket = form.save(commit=False)
 
-            # Автор заявки — текущий пользователь
+            # Сотрудник банка может создавать заявки
+            # только на ATM своего банка и своего региона.
+            if profile and profile.is_bank_employee:
+                if not profile.bank:
+                    return redirect("ticket_list")
+
+                if (
+                    ticket.atm.bank_id != profile.bank_id
+                    or ticket.atm.region_id != profile.region_id
+                ):
+                    return redirect("ticket_list")
+
+            # Автор заявки
             ticket.created_by = request.user
+
+            # Новая заявка всегда начинается со статуса "new"
+            ticket.status = "new"
+
+            # Заявка создаётся без назначенного инженера
+            ticket.assigned_to = None
 
             ticket.save()
 
-            # Первая запись истории
+            # История создания
             TicketHistory.objects.create(
                 ticket=ticket,
                 user=request.user,
                 action="created",
+                old_value="",
+                new_value="new",
             )
 
             return redirect(
@@ -454,7 +479,9 @@ def ticket_create(request):
             )
 
     else:
-        form = TicketForm()
+        form = TicketForm(
+            user=request.user,
+        )
 
     return render(
         request,
@@ -716,8 +743,13 @@ def ticket_assign(request, pk):
 @login_required
 @require_POST
 def ticket_take(request, pk):
+
     ticket = get_object_or_404(
-        Ticket,
+        Ticket.objects.select_related(
+            "atm",
+            "atm__region",
+            "assigned_to",
+        ),
         pk=pk,
     )
 
@@ -737,29 +769,41 @@ def ticket_take(request, pk):
             pk=ticket.pk,
         )
 
-    # Только свой регион
+    # Только заявки своего региона
     if ticket.atm.region_id != profile.region_id:
         return redirect(
             "ticket_detail",
             pk=ticket.pk,
         )
 
-    # Уже назначенную заявку взять нельзя
+    # Принять можно только свободную новую заявку
     if ticket.assigned_to_id is not None:
         return redirect(
             "ticket_detail",
             pk=ticket.pk,
         )
 
+    if ticket.status != "new":
+        return redirect(
+            "ticket_detail",
+            pk=ticket.pk,
+        )
+
+    # Назначаем заявку инженеру
     ticket.assigned_to = request.user
+
+    # Автоматически переводим в работу
+    ticket.status = "in_progress"
 
     ticket.save(
         update_fields=[
             "assigned_to",
+            "status",
             "updated_at",
         ]
     )
 
+    # История назначения
     TicketHistory.objects.create(
         ticket=ticket,
         user=request.user,
@@ -768,11 +812,19 @@ def ticket_take(request, pk):
         new_value=request.user.username,
     )
 
+    # История изменения статуса
+    TicketHistory.objects.create(
+        ticket=ticket,
+        user=request.user,
+        action="status_changed",
+        old_value="new",
+        new_value="in_progress",
+    )
+
     return redirect(
         "ticket_detail",
         pk=ticket.pk,
     )
-
 
 @login_required
 @require_POST
@@ -858,3 +910,4 @@ def ticket_close(request, pk):
         "ticket_detail",
         pk=ticket.pk,
     )
+

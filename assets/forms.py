@@ -83,23 +83,27 @@ class TicketForm(forms.ModelForm):
         if user is None:
             return
 
-        profile = getattr(
-            user,
-            "userprofile",
-            None,
-        )
+        profile = getattr(user, "userprofile", None)
 
         if profile and profile.is_bank_employee:
-            self.fields["atm"].queryset = ATM.objects.filter(
-                bank=profile.bank,
-                region=profile.region,
-            ).exclude(
-                status="archived"
-            ).order_by(
-                "bank",
-                "city",
-                "address",
-            )
+
+            if profile.bank:
+                self.fields["atm"].queryset = ATM.objects.filter(
+                    bank=profile.bank,
+                    region=profile.region,
+                    status__in=[
+                        "working",
+                        "broken",
+                        "repair",
+                        "disabled",
+                    ],
+                ).order_by(
+                    "city",
+                    "address",
+                )
+            else:
+                self.fields["atm"].queryset = ATM.objects.none()
+
 
 class TicketAssignForm(forms.Form):
 
