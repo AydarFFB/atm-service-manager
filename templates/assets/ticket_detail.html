@@ -2,6 +2,131 @@
 
 {% block title %}
 Заявка #{{ ticket.id }}
+<div class="card mt-4">
+
+    <div class="card-header">
+        <strong>История заявки</strong>
+    </div>
+
+    <div class="card-body">
+
+        {% if history %}
+
+            <div class="table-responsive">
+
+                <table class="table table-striped table-sm mb-0">
+
+                    <thead>
+                        <tr>
+                            <th>Дата и время</th>
+                            <th>Пользователь</th>
+                            <th>Действие</th>
+                            <th>Изменение</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for item in history %}
+
+                            <tr>
+
+                                <td>
+                                    {{ item.created_at|date:"d.m.Y H:i" }}
+                                </td>
+
+                                <td>
+                                    {% if item.user %}
+                                        {{ item.user.get_full_name|default:item.user.username }}
+                                    {% else %}
+                                        <span class="text-muted">
+                                            Пользователь удалён
+                                        </span>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    {{ item.get_action_display }}
+                                </td>
+
+                                <td>
+
+				    {% if item.action == "status_changed" %}
+
+				        {% if item.old_value == "new" %}
+				            Новая
+				        {% elif item.old_value == "in_progress" %}
+				            В работе
+				        {% elif item.old_value == "waiting" %}
+				            Ожидание
+				        {% elif item.old_value == "done" %}
+				            Завершена
+				        {% else %}
+				            {{ item.old_value }}
+				        {% endif %}
+
+				        →
+
+				        {% if item.new_value == "new" %}
+				            Новая
+				        {% elif item.new_value == "in_progress" %}
+				            В работе
+				        {% elif item.new_value == "waiting" %}
+				            Ожидание
+				        {% elif item.new_value == "done" %}
+				            Завершена
+				        {% else %}
+				            {{ item.new_value }}
+				        {% endif %}                                    
+
+                                    {% elif item.action == "assigned" %}
+
+                                        {% if item.old_value %}
+                                            {{ item.old_value }}
+                                            →
+                                        {% endif %}
+
+                                        {{ item.new_value }}
+
+                                    {% elif item.action == "closed" %}
+
+                                        {{ item.old_value }}
+                                        →
+                                        {{ item.new_value }}
+
+                                    {% else %}
+
+                                        {% if item.new_value %}
+                                            {{ item.new_value }}
+                                        {% else %}
+                                            —
+                                        {% endif %}
+
+                                    {% endif %}
+
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        {% else %}
+
+            <span class="text-muted">
+                История отсутствует.
+            </span>
+
+        {% endif %}
+
+    </div>
+
+</div>
 {% endblock %}
 
 {% block content %}
