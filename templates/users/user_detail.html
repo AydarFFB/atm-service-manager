@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}
+Пользователь {{ user_obj.username }}
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header d-flex justify-content-between align-items-center mb-4">
+
+    <div>
+        <h2 class="page-title">
+            {{ user_obj.get_full_name|default:user_obj.username }}
+        </h2>
+
+        <div class="text-muted">
+            {{ user_obj.username }}
+        </div>
+    </div>
+
+    <a href="{% url 'user_list' %}"
+       class="btn btn-secondary">
+        ← Назад
+    </a>
+
+</div>
+
+
+<div class="card">
+
+    <div class="card-body">
+
+        <div class="row">
+
+            <div class="col-md-6">
+
+                <div class="mb-3">
+                    <div class="text-muted">Логин</div>
+                    <strong>{{ user_obj.username }}</strong>
+                </div>
+
+                <div class="mb-3">
+                    <div class="text-muted">Имя</div>
+                    {{ user_obj.first_name|default:"—" }}
+                </div>
+
+                <div class="mb-3">
+                    <div class="text-muted">Фамилия</div>
+                    {{ user_obj.last_name|default:"—" }}
+                </div>
+
+            </div>
+
+
+            <div class="col-md-6">
+
+                <div class="mb-3">
+                    <div class="text-muted">Роль</div>
+                    <strong>
+                        {{ user_obj.userprofile.get_role_display }}
+                    </strong>
+                </div>
+
+                <div class="mb-3">
+                    <div class="text-muted">Регион</div>
+                    {{ user_obj.userprofile.region }}
+                </div>
+
+                <div class="mb-3">
+                    <div class="text-muted">Банк</div>
+
+                    {% if user_obj.userprofile.bank %}
+                        {{ user_obj.userprofile.bank }}
+                    {% else %}
+                        —
+                    {% endif %}
+
+                </div>
+
+                <div class="mb-3">
+                    <div class="text-muted">Статус</div>
+
+                    {% if user_obj.is_active %}
+                        <span class="badge bg-green-lt">
+                            Активен
+                        </span>
+                    {% else %}
+                        <span class="badge bg-red-lt">
+                            Неактивен
+                        </span>
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}

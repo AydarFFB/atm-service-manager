@@ -10,4 +10,9 @@ urlpatterns = [
     views.user_create,
     name="user_create",
     ),
+    path(
+    "<int:pk>/",
+    views.user_detail,
+    name="user_detail",
+    ),
 ]

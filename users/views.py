@@ -176,3 +176,54 @@ def user_create(request):
             "title": "Добавить пользователя",
         },
     )
+
+@login_required
+def user_detail(request, pk):
+
+    profile = getattr(
+        request.user,
+        "userprofile",
+        None,
+    )
+
+    # Только главный админ и начальник региона
+    if not (
+        request.user.is_superuser
+        or (
+            profile
+            and (
+                profile.is_super_admin
+                or profile.is_region_admin
+            )
+        )
+    ):
+        return redirect("user_list")
+
+    user = User.objects.select_related(
+        "userprofile",
+        "userprofile__region",
+        "userprofile__bank",
+    ).filter(
+        pk=pk
+    ).first()
+
+    if not user:
+        return redirect("user_list")
+
+    # Начальник региона не может открыть
+    # пользователя другого региона
+    if (
+        profile
+        and profile.is_region_admin
+        and not profile.is_super_admin
+        and user.userprofile.region_id != profile.region_id
+    ):
+        return redirect("user_list")
+
+    return render(
+        request,
+        "users/user_detail.html",
+        {
+            "user_obj": user,
+        },
+    )
