@@ -6,6 +6,8 @@ from atm.models import (
     Region,
     Bank,
     ROLE_CHOICES,
+    SERVICE_ENGINEER,
+    BANK_EMPLOYEE,
 )
 
 from .forms import UserCreateForm, UserEditForm
