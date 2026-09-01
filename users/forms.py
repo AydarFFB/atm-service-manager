@@ -82,3 +82,47 @@ class UserCreateForm(forms.Form):
             cleaned_data["bank"] = None
 
         return cleaned_data
+
+class UserEditForm(forms.Form):
+
+    username = forms.CharField(
+        label="Логин",
+        max_length=150,
+    )
+
+    first_name = forms.CharField(
+        label="Имя",
+        max_length=150,
+        required=False,
+    )
+
+    last_name = forms.CharField(
+        label="Фамилия",
+        max_length=150,
+        required=False,
+    )
+
+    role = forms.ChoiceField(
+        label="Роль",
+        choices=[
+            (REGION_ADMIN, "Начальник региона"),
+            (SERVICE_ENGINEER, "Сервисный инженер"),
+            (BANK_EMPLOYEE, "Сотрудник банка"),
+        ],
+    )
+
+    region = forms.ModelChoiceField(
+        label="Регион",
+        queryset=Region.objects.all(),
+    )
+
+    bank = forms.ModelChoiceField(
+        label="Банк",
+        queryset=Bank.objects.all(),
+        required=False,
+    )
+
+    is_active = forms.BooleanField(
+        label="Активный пользователь",
+        required=False,
+    )

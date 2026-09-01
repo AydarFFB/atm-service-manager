@@ -6,13 +6,18 @@ from . import views
 urlpatterns = [
     path("", views.user_list, name="user_list"),
     path(
-    "create/",
-    views.user_create,
-    name="user_create",
+        "create/",
+        views.user_create,
+        name="user_create",
     ),
     path(
-    "<int:pk>/",
-    views.user_detail,
-    name="user_detail",
+        "<int:pk>/",
+        views.user_detail,
+        name="user_detail",
+    ),
+    path(
+        "<int:pk>/edit/",
+        views.user_edit,
+        name="user_edit",
     ),
 ]
