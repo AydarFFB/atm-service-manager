@@ -559,12 +559,14 @@ def ticket_detail(request, pk):
         assign_form = TicketAssignForm()
 
     # Начальник региона
+    # Начальник региона
     elif profile and profile.is_region_admin:
 
         if ticket.atm.region_id == profile.region_id:
 
             assign_form = TicketAssignForm(
                 region=ticket.atm.region,
+                current_user=request.user,
             )
 
     # =========================================================
@@ -699,6 +701,7 @@ def ticket_assign(request, pk):
         form = TicketAssignForm(
             request.POST,
             region=ticket.atm.region,
+            current_user=request.user,
         )
 
     # Остальные назначать не могут
@@ -759,10 +762,28 @@ def ticket_take(request, pk):
         None,
     )
 
-    # Только сервисный инженер
+    # =========================================================
+    # НАЧАЛЬНЫЙ АДМИН
+    # =========================================================
+
+    if request.user.is_superuser or (
+        profile and profile.is_super_admin
+    ):
+        return redirect(
+            "ticket_detail",
+            pk=ticket.pk,
+        )
+
+    # =========================================================
+    # НАЧАЛЬНИК РЕГИОНА И СЕРВИСНЫЙ ИНЖЕНЕР
+    # =========================================================
+
     if not (
         profile
-        and profile.is_service_engineer
+        and (
+            profile.is_region_admin
+            or profile.is_service_engineer
+        )
     ):
         return redirect(
             "ticket_detail",
@@ -789,7 +810,7 @@ def ticket_take(request, pk):
             pk=ticket.pk,
         )
 
-    # Назначаем заявку инженеру
+    # Назначаем заявку текущему пользователю
     ticket.assigned_to = request.user
 
     # Автоматически переводим в работу
@@ -850,12 +871,6 @@ def ticket_close(request, pk):
     ):
         allowed = True
 
-    # Начальник региона — только заявки своего региона
-    elif profile and profile.is_region_admin:
-        allowed = (
-            ticket.atm.region_id
-            == profile.region_id
-        )
 
     # Инженер — только назначенную ему заявку
     elif profile and profile.is_service_engineer:

@@ -109,10 +109,16 @@ class TicketAssignForm(forms.Form):
 
     engineer = forms.ModelChoiceField(
         queryset=User.objects.none(),
-        empty_label="Выберите инженера",
+        empty_label="Выберите исполнителя",
     )
 
-    def __init__(self, *args, region=None, **kwargs):
+    def __init__(
+        self,
+        *args,
+        region=None,
+        current_user=None,
+        **kwargs
+    ):
         super().__init__(*args, **kwargs)
 
         engineers = User.objects.filter(
@@ -124,6 +130,14 @@ class TicketAssignForm(forms.Form):
                 userprofile__region=region
             )
 
-        self.fields["engineer"].queryset = engineers.order_by(
+        if (
+            current_user
+            and current_user.userprofile.is_region_admin
+        ):
+            engineers = engineers | User.objects.filter(
+                pk=current_user.pk
+            )
+
+        self.fields["engineer"].queryset = engineers.distinct().order_by(
             "username"
         )

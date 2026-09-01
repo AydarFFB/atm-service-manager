@@ -326,28 +326,6 @@
         {% endif %}
 
 
-        {% if request.user.userprofile.is_service_engineer %}
-
-            {% if not ticket.assigned_to %}
-
-                <div class="card-footer">
-
-                    <form method="post"
-                          action="{% url 'ticket_take' ticket.id %}">
-
-                        {% csrf_token %}
-
-                        <button type="submit" class="btn btn-primary">
-                            Принять заявку
-                        </button>
-
-                    </form>
-
-                </div>
-
-            {% endif %}
-
-        {% endif %}
 
 
         <!-- Закрытие заявки -->
@@ -372,27 +350,7 @@
 
                 </div>
 
-            {% elif request.user.userprofile.is_region_admin %}
-
-                {% if ticket.atm.region_id == request.user.userprofile.region_id %}
-
-                    <div class="card-footer">
-
-                        <form method="post"
-                              action="{% url 'ticket_close' ticket.id %}">
-
-                            {% csrf_token %}
-
-                            <button type="submit"
-                                    class="btn btn-success">
-                                ✓ Закрыть заявку
-                            </button>
-
-                        </form>
-
-                    </div>
-
-                {% endif %}
+            
 
             {% elif request.user.userprofile.is_service_engineer %}
 
