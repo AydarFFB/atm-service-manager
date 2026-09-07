@@ -14,6 +14,26 @@ from atm.models import (
 )
 from .forms import ATMForm, TicketForm, TicketAssignForm
 
+def user_can_access_atm(user, atm):
+    profile = getattr(user, "userprofile", None)
+
+    if user.is_superuser or (profile and profile.is_super_admin):
+        return True
+
+    if not profile:
+        return False
+
+    if profile.is_region_admin or profile.is_service_engineer:
+        return atm.region_id == profile.region_id
+
+    if profile.is_bank_employee:
+        return (
+            profile.bank_id is not None
+            and atm.bank_id == profile.bank_id
+            and atm.region_id == profile.region_id
+        )
+
+    return False
 
 @login_required
 @require_POST
@@ -32,6 +52,9 @@ def atm_archive(request, pk):
 
     if not profile:
         return redirect("atm_list")
+
+        if not user_can_access_atm(request.user, atm):
+            return redirect("atm_list")
 
     # Банк-сотрудник не может архивировать ATM
     if profile.is_bank_employee:
@@ -62,16 +85,31 @@ def atm_list(request):
         status="archived"
     )
 
-    if profile and profile.is_bank_employee:
+    if profile and profile.is_region_admin:
+        atms = atms.filter(
+            region_id=profile.region_id
+        )
 
+    elif profile and profile.is_service_engineer:
+        atms = atms.filter(
+            region_id=profile.region_id
+        )
+
+    elif profile and profile.is_bank_employee:
         if not profile.bank:
             atms = atms.none()
         else:
             atms = atms.filter(
-                bank=profile.bank,
-                region=profile.region,
+                bank_id=profile.bank_id,
+                region_id=profile.region_id,
             )
-    
+
+    elif not (
+        request.user.is_superuser
+        or (profile and profile.is_super_admin)
+    ):
+        atms = atms.none()
+
     if region:
         atms = atms.filter(region_id=region)
 
@@ -116,16 +154,8 @@ def atm_detail(request, pk):
         None,
     )
 
-    if profile and profile.is_bank_employee:
-
-        if (
-            not profile.bank
-            or atm.bank_id != profile.bank_id
-            or atm.region_id != profile.region_id
-        ):
-            return redirect(
-                "atm_list"
-            )
+    if not user_can_access_atm(request.user, atm):
+        return redirect("atm_list")
 
     return render(
         request,
@@ -193,6 +223,9 @@ def atm_update(request, pk):
     )
 
     if not profile:
+        return redirect("atm_list")
+
+    if not user_can_access_atm(request.user, atm):
         return redirect("atm_list")
 
     # Банковский сотрудник только смотрит ATM
