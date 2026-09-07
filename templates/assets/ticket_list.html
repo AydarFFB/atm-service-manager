@@ -228,7 +228,7 @@
             <thead>
 
                 <tr>
-                    <th>№</th>
+                    <th>Действия</th>
                     <th>ATM</th>
                     <th>Банк</th>
                     <th>Город</th>
@@ -247,10 +247,11 @@
                 <tr>
 
                     <td>
-                        <a href="{% url 'ticket_detail' ticket.id %}">
-                            #{{ ticket.id }}
-                        </a>
-                    </td>
+    			<a href="{% url 'ticket_detail' ticket.id %}"
+       			   class="btn btn-sm btn-primary">
+        		    Подробнее
+    		        </a>
+		    </td>
 
                     <td>
                         {{ ticket.atm.serial_number }}
