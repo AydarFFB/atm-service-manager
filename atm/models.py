@@ -116,6 +116,40 @@ class ATM(models.Model):
         max_length=100
     )
 
+    tid = models.CharField(
+        max_length=100,
+        blank=True,
+    )
+
+    district = models.CharField(
+        max_length=100,
+        blank=True,
+    )
+
+    latitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True,
+    )
+
+    longitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True,
+    )
+
+    ip_address = models.GenericIPAddressField(
+        null=True,
+        blank=True,
+    )
+
+    port = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+    )
+
     install_date = models.DateField()
 
     status = models.CharField(
