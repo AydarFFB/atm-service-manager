@@ -38,7 +38,6 @@ def user_can_access_atm(user, atm):
 @login_required
 @require_POST
 def atm_archive(request, pk):
-
     atm = get_object_or_404(
         ATM,
         pk=pk,
@@ -50,14 +49,11 @@ def atm_archive(request, pk):
         None,
     )
 
-    if not profile:
+    if not user_can_access_atm(request.user, atm):
         return redirect("atm_list")
 
-        if not user_can_access_atm(request.user, atm):
-            return redirect("atm_list")
-
-    # Банк-сотрудник не может архивировать ATM
-    if profile.is_bank_employee:
+    # Банковский сотрудник не может архивировать ATM
+    if profile and profile.is_bank_employee:
         return redirect(
             "atm_detail",
             pk=atm.pk,
@@ -65,7 +61,7 @@ def atm_archive(request, pk):
 
     atm.status = "archived"
     atm.save(
-        update_fields=["status"]
+        update_fields=["status"],
     )
 
     return redirect("atm_list")
@@ -169,35 +165,27 @@ def atm_detail(request, pk):
 
 @login_required
 def atm_create(request):
+    profile = getattr(request.user, "userprofile", None)
 
-    profile = getattr(
-        request.user,
-        "userprofile",
-        None,
-    )
-
-    if not profile:
+    if not (
+        request.user.is_superuser
+        or (profile and profile.is_super_admin)
+        or (profile and profile.is_region_admin)
+    ):
         return redirect("atm_list")
 
     # Банковский сотрудник не управляет ATM
-    if profile.is_bank_employee:
+    if profile and profile.is_bank_employee:
         return redirect("atm_list")
 
     if request.method == "POST":
-
-        form = ATMForm(
-            request.POST,
-            user=request.user,
-        )
+        form = ATMForm(request.POST, user=request.user)
 
         if form.is_valid():
             form.save()
             return redirect("atm_list")
-
     else:
-        form = ATMForm(
-            user=request.user,
-        )
+        form = ATMForm(user=request.user)
 
     return render(
         request,
@@ -207,7 +195,6 @@ def atm_create(request):
             "title": "Добавить банкомат",
         },
     )
-
 @login_required
 def atm_update(request, pk):
 

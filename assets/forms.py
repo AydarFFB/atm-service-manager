@@ -12,10 +12,16 @@ class ATMForm(forms.ModelForm):
             "bank",
             "region",
             "city",
+            "district",
             "address",
             "model",
             "serial_number",
+            "tid",
             "inventory_number",
+            "latitude",
+            "longitude",
+            "ip_address",
+            "port",
             "install_date",
             "status",
             "comment",
@@ -44,6 +50,11 @@ class ATMForm(forms.ModelForm):
             "userprofile",
             None,
         )
+
+        if profile and profile.is_region_admin:
+            self.fields["region"].queryset = Region.objects.filter(
+                id=profile.region_id
+            )
 
         if profile and profile.is_bank_employee:
 
