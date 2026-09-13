@@ -1,7 +1,7 @@
 {% load static %}
 <!doctype html>
 
-<html lang="ru">
+<html lang="ru" data-bs-theme="light">
 
 <head>
 
@@ -39,6 +39,25 @@
 </div>
 
 <script src="{% static 'js/tabler.min.js' %}"></script>
+
+<script>
+    (function () {
+        const html = document.documentElement;
+        const savedTheme = localStorage.getItem("atm-theme");
+
+        if (savedTheme) {
+            html.setAttribute("data-bs-theme", savedTheme);
+        }
+
+        window.toggleTheme = function () {
+            const currentTheme = html.getAttribute("data-bs-theme");
+            const newTheme = currentTheme === "dark" ? "light" : "dark";
+
+            html.setAttribute("data-bs-theme", newTheme);
+            localStorage.setItem("atm-theme", newTheme);
+        };
+    })();
+</script>
 
 </body>
 
