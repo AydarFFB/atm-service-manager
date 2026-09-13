@@ -197,7 +197,6 @@ def atm_create(request):
     )
 @login_required
 def atm_update(request, pk):
-
     atm = get_object_or_404(
         ATM,
         pk=pk,
@@ -223,7 +222,6 @@ def atm_update(request, pk):
         )
 
     if request.method == "POST":
-
         form = ATMForm(
             request.POST,
             instance=atm,
@@ -231,6 +229,13 @@ def atm_update(request, pk):
         )
 
         if form.is_valid():
+            if profile.is_service_engineer:
+                form.instance.bank = atm.bank
+                form.instance.region = atm.region
+                form.instance.model = atm.model
+                form.instance.serial_number = atm.serial_number
+                form.instance.inventory_number = atm.inventory_number
+
             form.save()
 
             return redirect(
@@ -239,7 +244,6 @@ def atm_update(request, pk):
             )
 
     else:
-
         form = ATMForm(
             instance=atm,
             user=request.user,

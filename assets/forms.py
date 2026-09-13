@@ -68,6 +68,13 @@ class ATMForm(forms.ModelForm):
 
             self.fields["status"].disabled = True
 
+        if profile and profile.is_service_engineer:
+            self.fields["bank"].disabled = True
+            self.fields["region"].disabled = True
+            self.fields["model"].disabled = True
+            self.fields["serial_number"].disabled = True
+            self.fields["inventory_number"].disabled = True
+
 class TicketForm(forms.ModelForm):
 
     class Meta:
