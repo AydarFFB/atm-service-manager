@@ -4,6 +4,7 @@ from django.db.models import Q
 from django.contrib.auth.models import User
 from django.views.decorators.http import require_POST
 from django.core.paginator import Paginator
+from django.http import HttpResponse
 
 from atm.models import (
     ATM,
@@ -13,6 +14,7 @@ from atm.models import (
     Bank,
 )
 from .forms import ATMForm, TicketForm, TicketAssignForm
+from .xlsx import export_atms
 
 def user_can_access_atm(user, atm):
     profile = getattr(user, "userprofile", None)
@@ -65,6 +67,46 @@ def atm_archive(request, pk):
     )
 
     return redirect("atm_list")
+
+@login_required
+def atm_export(request):
+    profile = getattr(request.user, "userprofile", None)
+
+    if not (
+        request.user.is_superuser
+        or (profile and profile.is_super_admin)
+        or (profile and profile.is_region_admin)
+    ):
+        return redirect("atm_list")
+
+    atms = ATM.objects.exclude(status="archived")
+
+    if profile and profile.is_region_admin:
+        atms = atms.filter(
+            region_id=profile.region_id
+        )
+
+    atms = atms.select_related("bank", "region").order_by(
+        "bank",
+        "city",
+    )
+
+    workbook = export_atms(atms)
+
+    response = HttpResponse(
+        content_type=(
+            "application/vnd.openxmlformats-officedocument."
+            "spreadsheetml.sheet"
+        )
+    )
+
+    response["Content-Disposition"] = (
+        'attachment; filename="atms.xlsx"'
+    )
+
+    workbook.save(response)
+
+    return response
 
 @login_required
 def atm_list(request):
