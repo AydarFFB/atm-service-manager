@@ -3,6 +3,7 @@ from openpyxl import Workbook
 
 HEADERS = [
     "ID",
+    "Region",
     "Bank",
     "Model",
     "SN",
@@ -11,8 +12,13 @@ HEADERS = [
     "Manzil",
     "Kenglik (lat)",
     "Uzunlik (lng)",
-    "IP",
+    "IP-адрес",
+    "Маска подсети",
+    "Основной шлюз",
     "Port",
+    "Install date",
+    "Status",
+    "Comment",
 ]
 
 
@@ -27,6 +33,7 @@ def export_atms(atms):
         worksheet.append(
             [
                 atm.id,
+                atm.region.name,
                 atm.bank.name,
                 atm.model,
                 atm.serial_number,
@@ -36,7 +43,12 @@ def export_atms(atms):
                 atm.latitude,
                 atm.longitude,
                 atm.ip_address,
+                atm.subnet_mask,
+                atm.gateway,
                 atm.port,
+                atm.install_date,
+                atm.status,
+                atm.comment,
             ]
         )
 
