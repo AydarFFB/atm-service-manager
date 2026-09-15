@@ -145,6 +145,16 @@ class ATM(models.Model):
         blank=True,
     )
 
+    subnet_mask = models.GenericIPAddressField(
+        null=True,
+        blank=True,
+    )
+
+    gateway = models.GenericIPAddressField(
+        null=True,
+        blank=True,
+    )
+
     port = models.PositiveIntegerField(
         null=True,
         blank=True,
