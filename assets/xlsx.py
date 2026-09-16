@@ -1,4 +1,6 @@
-from openpyxl import Workbook
+from io import BytesIO
+
+from openpyxl import Workbook, load_workbook
 
 
 HEADERS = [
@@ -53,3 +55,11 @@ def export_atms(atms):
         )
 
     return workbook
+
+
+def load_atm_workbook(uploaded_file):
+    data = uploaded_file.read()
+    return load_workbook(
+        filename=BytesIO(data),
+        data_only=True,
+    )

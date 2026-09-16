@@ -4,6 +4,7 @@ from . import views
 urlpatterns = [
     path("", views.atm_list, name="atm_list"),
     path("export/", views.atm_export, name="atm_export"),
+    path("import/", views.atm_import, name="atm_import"),
     path("create/", views.atm_create, name="atm_create"),
     path("<int:pk>/edit/", views.atm_update, name="atm_update"),
     path("<int:pk>/archive/", views.atm_archive, name="atm_archive"),

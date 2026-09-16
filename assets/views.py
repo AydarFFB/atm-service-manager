@@ -5,6 +5,7 @@ from django.contrib.auth.models import User
 from django.views.decorators.http import require_POST
 from django.core.paginator import Paginator
 from django.http import HttpResponse
+from django.contrib import messages
 
 from atm.models import (
     ATM,
@@ -14,7 +15,7 @@ from atm.models import (
     Bank,
 )
 from .forms import ATMForm, TicketForm, TicketAssignForm
-from .xlsx import export_atms
+from .xlsx import export_atms, load_atm_workbook
 
 def user_can_access_atm(user, atm):
     profile = getattr(user, "userprofile", None)
@@ -107,6 +108,226 @@ def atm_export(request):
     workbook.save(response)
 
     return response
+
+@login_required
+def atm_import(request):
+    profile = getattr(
+        request.user,
+        "userprofile",
+        None,
+    )
+
+    # Импорт разрешён SUPER_ADMIN и REGION_ADMIN
+    if not (
+        request.user.is_superuser
+        or (profile and profile.is_super_admin)
+        or (profile and profile.is_region_admin)
+    ):
+        return redirect("atm_list")
+
+    if request.method != "POST":
+        return redirect("atm_list")
+
+    uploaded_file = request.FILES.get("file")
+
+    if not uploaded_file:
+        messages.error(
+            request,
+            "Выберите XLSX-файл.",
+        )
+        return redirect("atm_list")
+
+    if not uploaded_file.name.lower().endswith(".xlsx"):
+        messages.error(
+            request,
+            "Поддерживаются только XLSX-файлы.",
+        )
+        return redirect("atm_list")
+
+    try:
+        workbook = load_atm_workbook(uploaded_file)
+        worksheet = workbook.active
+
+        headers = [
+            cell.value
+            for cell in worksheet[1]
+        ]
+
+        if headers != [
+            "ID",
+            "Region",
+            "Bank",
+            "Model",
+            "SN",
+            "TID",
+            "Tuman",
+            "Manzil",
+            "Kenglik (lat)",
+            "Uzunlik (lng)",
+            "IP-адрес",
+            "Маска подсети",
+            "Основной шлюз",
+            "Port",
+            "Install date",
+            "Status",
+            "Comment",
+        ]:
+            messages.error(
+                request,
+                "Неверный формат XLSX-файла.",
+            )
+            return redirect("atm_list")
+
+        imported = 0
+        updated = 0
+        errors = []
+
+        for row_number, row in enumerate(
+            worksheet.iter_rows(
+                min_row=2,
+                values_only=True,
+            ),
+            start=2,
+        ):
+            if not any(
+                value is not None
+                for value in row
+            ):
+                continue
+
+            (
+                atm_id,
+                region_name,
+                bank_name,
+                model,
+                serial_number,
+                tid,
+                district,
+                address,
+                latitude,
+                longitude,
+                ip_address,
+                subnet_mask,
+                gateway,
+                port,
+                install_date,
+                status,
+                comment,
+            ) = row
+
+            try:
+                region = Region.objects.get(
+                    name=str(region_name).strip()
+                )
+
+                bank = Bank.objects.get(
+                    name=str(bank_name).strip()
+                )
+
+                if profile and profile.is_region_admin:
+                    if region.id != profile.region_id:
+                        raise ValueError(
+                            "ATM находится вне вашего региона."
+                        )
+
+                if not serial_number:
+                    raise ValueError(
+                        "Не указан SN."
+                    )
+
+                if atm_id:
+                    atm = ATM.objects.filter(
+                        pk=int(atm_id)
+                    ).first()
+
+                    if not atm:
+                        raise ValueError(
+                            f"ATM с ID {atm_id} не найден."
+                        )
+
+                    if profile and profile.is_region_admin:
+                        if atm.region_id != profile.region_id:
+                            raise ValueError(
+                                "Нет доступа к этому ATM."
+                            )
+
+                    atm.region = region
+                    atm.bank = bank
+                    atm.model = model
+                    atm.serial_number = serial_number
+                    atm.tid = tid or ""
+                    atm.district = district or ""
+                    atm.address = address or ""
+                    atm.latitude = latitude
+                    atm.longitude = longitude
+                    atm.ip_address = ip_address
+                    atm.subnet_mask = subnet_mask
+                    atm.gateway = gateway
+                    atm.port = port
+                    atm.install_date = install_date
+                    atm.status = status or "working"
+                    atm.comment = comment or ""
+
+                    atm.save()
+                    updated += 1
+
+                else:
+                    if ATM.objects.filter(
+                        serial_number=serial_number
+                    ).exists():
+                        raise ValueError(
+                            f"ATM с SN {serial_number} уже существует."
+                        )
+
+                    ATM.objects.create(
+                        region=region,
+                        bank=bank,
+                        model=model,
+                        serial_number=serial_number,
+                        tid=tid or "",
+                        district=district or "",
+                        address=address or "",
+                        latitude=latitude,
+                        longitude=longitude,
+                        ip_address=ip_address,
+                        subnet_mask=subnet_mask,
+                        gateway=gateway,
+                        port=port,
+                        install_date=install_date,
+                        status=status or "working",
+                        comment=comment or "",
+                    )
+
+                    imported += 1
+
+            except Exception as exc:
+                errors.append(
+                    f"Строка {row_number}: {exc}"
+                )
+
+        if imported or updated:
+            messages.success(
+                request,
+                (
+                    f"Импорт завершён. "
+                    f"Создано: {imported}, "
+                    f"обновлено: {updated}."
+                ),
+            )
+
+        for error in errors:
+            messages.error(
+                request,
+                error,
+            )
+
+    except Exception as exc:
+        messages.error(
+            request,
+            f"Ошибка обработки XLSX: {exc}",
+        )
+
+    return redirect("atm_list")
 
 @login_required
 def atm_list(request):
