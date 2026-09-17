@@ -79,10 +79,24 @@
 </form>
 
 <!-- ВСТАВЛЯТЬ СЮДА (Шаг 3) -->
-<div class="mb-3">
+<div class="mb-3 d-flex gap-2 flex-wrap">
+
     <a href="{% url 'atm_create' %}" class="btn btn-success">
         ➕ Добавить банкомат
     </a>
+
+    {% if request.user.is_superuser or request.user.userprofile.is_super_admin or request.user.userprofile.is_region_admin %}
+
+        <a href="{% url 'atm_export' %}" class="btn btn-outline-success">
+            📥 Экспорт XLSX
+        </a>
+
+        <a href="{% url 'atm_import' %}" class="btn btn-outline-primary">
+            📤 Импорт XLSX
+        </a>
+
+    {% endif %}
+
 </div>
 
 <div class="card">
