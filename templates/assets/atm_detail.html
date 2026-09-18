@@ -46,8 +46,19 @@ ATM {{ atm.id }}
                     <th>Город</th>
                     <td>{{ atm.city }}</td>
                 </tr>
-
-                <tr>
+		
+		<tr>
+    		    <th>Район / туман</th>
+    		    <td>
+        		{% if atm.district %}
+            		    {{ atm.district }}
+        		{% else %}
+            		    <span class="text-muted">Не указан</span>
+        	        {% endif %}
+    		    </td>
+		</tr>
+                
+		<tr>
                     <th>Адрес</th>
                     <td>{{ atm.address }}</td>
                 </tr>
@@ -62,10 +73,76 @@ ATM {{ atm.id }}
                     <td><code>{{ atm.serial_number }}</code></td>
                 </tr>
 
+		<tr>
+    		    <th>TID</th>
+    		    <td>
+        		{% if atm.tid %}
+            		    <code>{{ atm.tid }}</code>
+        		{% else %}
+            		    <span class="text-muted">Не указан</span>
+        	        {% endif %}
+    		    </td>
+		</tr>
+
                 <tr>
                     <th>Инвентарный номер</th>
                     <td><code>{{ atm.inventory_number }}</code></td>
                 </tr>
+
+		<tr>
+    		    <th>IP-адрес</th>
+    		    <td>
+        		{% if atm.ip_address %}
+            		    <code>{{ atm.ip_address }}</code>
+        		{% else %}
+            		    <span class="text-muted">Не указан</span>
+        		{% endif %}
+    		    </td>
+		</tr>
+
+		<tr>
+    		    <th>Маска подсети</th>
+    		    <td>
+        		{% if atm.subnet_mask %}
+            		    <code>{{ atm.subnet_mask }}</code>
+        		{% else %}
+            		    <span class="text-muted">Не указана</span>
+        		{% endif %}
+    		    </td>
+		</tr>
+
+		<tr>
+    		    <th>Основной шлюз</th>
+    		    <td>
+        		{% if atm.gateway %}
+            		    <code>{{ atm.gateway }}</code>
+        		{% else %}
+            		    <span class="text-muted">Не указан</span>
+        		{% endif %}
+    		    </td>
+		</tr>
+
+		<tr>
+                    <th>Port</th>
+    		    <td>
+        		{% if atm.port %}
+            		    <code>{{ atm.port }}</code>
+        		{% else %}
+            	            <span class="text-muted">Не указан</span>
+        		{% endif %}
+    		    </td>
+		</tr>
+
+		<tr>
+    		    <th>Координаты</th>
+    		    <td>
+        		{% if atm.latitude is not None and atm.longitude is not None %}
+            		    <code>{{ atm.latitude }}, {{ atm.longitude }}</code>
+        		{% else %}
+            		    <span class="text-muted">Не указаны</span>
+        		{% endif %}
+    		    </td>
+		</tr>
 
                 <tr>
                     <th>Дата установки</th>
