@@ -471,14 +471,16 @@ def atm_update(request, pk):
         None,
     )
 
-    if not profile:
-        return redirect("atm_list")
 
     if not user_can_access_atm(request.user, atm):
         return redirect("atm_list")
 
-    # Банковский сотрудник только смотрит ATM
-    if profile.is_bank_employee:
+    # Архивировать ATM могут только SUPER_ADMIN и REGION_ADMIN.
+    if not (
+        request.user.is_superuser
+        or (profile and profile.is_super_admin)
+        or (profile and profile.is_region_admin)
+    ):
         return redirect(
             "atm_detail",
             pk=atm.pk,
@@ -524,7 +526,6 @@ def atm_update(request, pk):
 
 @login_required
 def atm_archive_list(request):
-
     profile = getattr(
         request.user,
         "userprofile",
@@ -535,8 +536,15 @@ def atm_archive_list(request):
         status="archived"
     )
 
-    if profile and profile.is_bank_employee:
-
+    if profile and profile.is_region_admin:
+        atms = atms.filter(
+            region_id=profile.region_id
+        )
+    elif profile and profile.is_service_engineer:
+        atms = atms.filter(
+            region_id=profile.region_id
+        )
+    elif profile and profile.is_bank_employee:
         if not profile.bank:
             atms = atms.none()
         else:
@@ -544,6 +552,11 @@ def atm_archive_list(request):
                 bank=profile.bank,
                 region=profile.region,
             )
+    elif not (
+        request.user.is_superuser
+        or (profile and profile.is_super_admin)
+    ):
+        atms = atms.none()
 
     return render(
         request,
@@ -1067,11 +1080,12 @@ def ticket_take(request, pk):
 
     if not (
         profile
-        and (
-            profile.is_region_admin
-            or profile.is_service_engineer
-        )
+        and profile.is_service_engineer
     ):
+        return redirect(
+            "ticket_detail",
+            pk=ticket.pk,
+        )
         return redirect(
             "ticket_detail",
             pk=ticket.pk,
