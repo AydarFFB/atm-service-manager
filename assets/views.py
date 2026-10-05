@@ -41,31 +41,23 @@ def user_can_access_atm(user, atm):
 @login_required
 @require_POST
 def atm_archive(request, pk):
-    atm = get_object_or_404(
-        ATM,
-        pk=pk,
-    )
+    atm = get_object_or_404(ATM, pk=pk)
+    profile = getattr(request.user, "userprofile", None)
 
-    profile = getattr(
-        request.user,
-        "userprofile",
-        None,
-    )
+    if request.user.is_superuser:
+        allowed = True
+    elif profile and profile.is_super_admin:
+        allowed = True
+    elif profile and profile.is_region_admin:
+        allowed = atm.region_id == profile.region_id
+    else:
+        allowed = False
 
-    if not user_can_access_atm(request.user, atm):
-        return redirect("atm_list")
-
-    # Банковский сотрудник не может архивировать ATM
-    if profile and profile.is_bank_employee:
-        return redirect(
-            "atm_detail",
-            pk=atm.pk,
-        )
+    if not allowed:
+        return redirect("atm_detail", pk=atm.pk)
 
     atm.status = "archived"
-    atm.save(
-        update_fields=["status"],
-    )
+    atm.save(update_fields=["status"])
 
     return redirect("atm_list")
 

@@ -16,10 +16,11 @@ ATM {{ atm.id }}
             ← Назад
         </a>
 
+    {% if request.user.is_superuser or request.user.userprofile.is_super_admin or request.user.userprofile.is_region_admin or request.user.userprofile.is_service_engineer %}
         <a href="{% url 'atm_update' atm.id %}" class="btn btn-warning">
             ✏️ Редактировать
         </a>
-
+    {% endif %}
     </div>
 
 </div>
